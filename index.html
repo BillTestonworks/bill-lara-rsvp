@@ -8,38 +8,19 @@
 <title>Bill &amp; Lara — Wedding RSVP</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Great+Vibes&family=Montserrat:wght@600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=Great+Vibes&family=Montserrat:wght@500;600;700&family=Noto+Sans:wght@400;600&family=Noto+Serif:ital,wght@0,400;0,600;1,400&family=Playfair+Display:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 <script defer src="reply.js"></script>
 </head>
 <body>
-<main class="stationery-card">
-  <!-- Four botanical corner vines matching the RSVP stationery frame -->
-  <svg class="corner tl" viewBox="0 0 88 88" aria-hidden="true"><path d="M6 82C10 38 38 10 82 6" fill="none" stroke="#1b7895" stroke-width="2.2"/><path d="M16 60C4 46 10 28 26 30C24 46 20 54 16 60ZM34 36C28 18 42 6 56 14C50 28 42 34 34 36ZM60 18C62 2 78 0 84 10C74 18 66 20 60 18Z" fill="#1b7895" opacity=".82"/><circle cx="24" cy="24" r="3" fill="#1b7895"/></svg>
-  <svg class="corner tr" viewBox="0 0 88 88" aria-hidden="true"><path d="M6 82C10 38 38 10 82 6" fill="none" stroke="#1b7895" stroke-width="2.2"/><path d="M16 60C4 46 10 28 26 30C24 46 20 54 16 60ZM34 36C28 18 42 6 56 14C50 28 42 34 34 36ZM60 18C62 2 78 0 84 10C74 18 66 20 60 18Z" fill="#1b7895" opacity=".82"/><circle cx="24" cy="24" r="3" fill="#1b7895"/></svg>
-  <svg class="corner bl" viewBox="0 0 88 88" aria-hidden="true"><path d="M6 82C10 38 38 10 82 6" fill="none" stroke="#1b7895" stroke-width="2.2"/><path d="M16 60C4 46 10 28 26 30C24 46 20 54 16 60ZM34 36C28 18 42 6 56 14C50 28 42 34 34 36ZM60 18C62 2 78 0 84 10C74 18 66 20 60 18Z" fill="#1b7895" opacity=".82"/><circle cx="24" cy="24" r="3" fill="#1b7895"/></svg>
-  <svg class="corner br" viewBox="0 0 88 88" aria-hidden="true"><path d="M6 82C10 38 38 10 82 6" fill="none" stroke="#1b7895" stroke-width="2.2"/><path d="M16 60C4 46 10 28 26 30C24 46 20 54 16 60ZM34 36C28 18 42 6 56 14C50 28 42 34 34 36ZM60 18C62 2 78 0 84 10C74 18 66 20 60 18Z" fill="#1b7895" opacity=".82"/><circle cx="24" cy="24" r="3" fill="#1b7895"/></svg>
-
-  <!-- Five-petal cerulean blossom crest -->
-  <svg class="crest" viewBox="0 0 80 80" aria-hidden="true">
-    <circle cx="40" cy="25" r="10" fill="#1b7895" opacity=".84"/>
-    <circle cx="54.3" cy="35.4" r="10" fill="#1b7895" opacity=".84"/>
-    <circle cx="48.8" cy="52.1" r="10" fill="#1b7895" opacity=".84"/>
-    <circle cx="31.2" cy="52.1" r="10" fill="#1b7895" opacity=".84"/>
-    <circle cx="25.7" cy="35.4" r="10" fill="#1b7895" opacity=".84"/>
-    <circle cx="40" cy="40" r="7" fill="#fffdf5"/>
-    <circle cx="40" cy="40" r="3.5" fill="#143b4d"/>
-  </svg>
+<main class="stationery-card" id="stationery-card" data-frame="botanical">
+  <div id="frame-corners" aria-hidden="true"></div>
+  <div id="crest-slot" aria-hidden="true"></div>
 
   <div class="eyebrow" id="kicker">A Lara Love That Fits the Bill</div>
   <h1 id="heading">Bill &amp; Lara</h1>
 
-  <!-- Botanical vine divider -->
-  <svg class="divider" viewBox="0 0 240 24" aria-hidden="true">
-    <path d="M10 12Q65 5 120 12Q175 19 230 12" fill="none" stroke="#1b7895" stroke-width="1.4"/>
-    <path d="M94 10C102 1 112 3 110 12ZM146 14C138 23 128 21 130 12Z" fill="#1b7895" opacity=".85"/>
-    <circle cx="120" cy="12" r="3.2" fill="#1b7895"/>
-  </svg>
+  <div id="divider-slot" aria-hidden="true"></div>
 
   <p class="meta" id="meta" hidden></p>
   <p id="message" role="status">Open your invitation PDF and tap Accept or Reject to confirm your attendance here.</p>
@@ -60,7 +41,6 @@
   <a hidden id="download" class="download-btn" download="Bill-and-Lara-Formal-Invitation.pdf">Download Formal Invitation &amp; Venue QR (PDF)</a>
   <p id="note" hidden>Accepting updates our wedding guest list and downloads your 2-page formal invitation with the venue map QR code.</p>
 
-  <!-- Wedding Color Palette ribbon from Canva motif -->
   <div class="palette-strip" aria-label="Wedding color palette">
     <span style="background:#FFF0B6" title="Butter Yellow #FFF0B6"></span>
     <span style="background:#FFE5B6" title="Champagne Peach #FFE5B6"></span>
