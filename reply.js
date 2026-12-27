@@ -257,6 +257,12 @@ function renderCustomOverlays(cfg) {
     div.style.left = `${Math.min(100, Math.max(0, Number(tb.x) || 50))}%`;
     div.style.top = `${Math.min(100, Math.max(0, Number(tb.y) || 20))}%`;
     div.style.width = `${Math.min(96, Math.max(15, Number(tb.maxWidth) || 82))}%`;
+    if (Number(tb.boxHeight) > 0) {
+      div.style.minHeight = `${Math.min(900, Math.max(24, Number(tb.boxHeight)))}px`;
+    }
+    div.style.display = 'flex';
+    div.style.flexDirection = 'column';
+    div.style.justifyContent = tb.vAlign === 'middle' ? 'center' : tb.vAlign === 'bottom' ? 'flex-end' : 'flex-start';
     div.style.transform = 'translate(-50%, -50%)';
     div.style.fontFamily = `'${pickFont(tb.fontFamily, cfg.bodyFont)}', Georgia, serif`;
     div.style.fontStyle = String(tb.fontStyle || '').includes('italic') ? 'italic' : 'normal';
