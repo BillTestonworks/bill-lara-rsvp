@@ -27,12 +27,41 @@ body{
 .stationery-card{
   position:relative;
   background:var(--paper);
-  width:min(100%,530px);
+  width:min(100%,var(--card-max-w,530px));
   text-align:center;
   border:2.2px solid var(--accent);
   border-radius:16px;
-  padding:42px clamp(26px,6vw,48px) 34px;
+  padding:var(--pad-y,42px) clamp(26px,6vw,48px) max(24px,calc(var(--pad-y,42px) - 8px));
   box-shadow:0 24px 64px rgba(0,0,0,.14),0 4px 16px rgba(0,0,0,.05);
+  overflow:hidden;
+}
+.stationery-card[data-frame="none"]{
+  border:1px solid color-mix(in srgb,var(--ink) 10%,transparent);
+}
+.stationery-card[data-frame="none"]::before,
+.stationery-card[data-frame="none"]::after{
+  display:none;
+}
+.card-content{position:relative;z-index:5}
+.cutouts-layer,.custom-textboxes-layer{
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+}
+.cutouts-layer.behind{z-index:2}
+.custom-textboxes-layer{z-index:11}
+.cutouts-layer.above{z-index:12}
+.placed-cutout-img{
+  position:absolute;
+  height:auto;
+  display:block;
+  pointer-events:none;
+}
+.custom-textbox-node{
+  position:absolute;
+  white-space:pre-wrap;
+  line-height:1.38;
+  pointer-events:none;
 }
 .stationery-card[data-frame="filigree"],
 .stationery-card[data-frame="art-deco"],
@@ -188,7 +217,7 @@ button,a.download-btn{
   cursor:pointer;
   width:100%;
   color:#fff;
-  border-radius:10px;
+  border-radius:var(--btn-radius,10px);
   padding:15px 14px;
   border:0;
   text-decoration:none;

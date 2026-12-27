@@ -44,49 +44,66 @@ const pickHex = (v, fb) => (HEX_RE.test(v || '') ? v : fb);
 const pickFont = (v, fb) => (SAFE_FONTS.has(v) ? v : fb);
 const pickStr = (v, fb) => (typeof v === 'string' && v.trim() ? v.trim() : fb);
 
-const rawAcc = rawRsvpPage?.acceptance && typeof rawRsvpPage.acceptance === 'object' ? rawRsvpPage.acceptance : {};
-const rawLock = rawRsvpPage?.locked && typeof rawRsvpPage.locked === 'object' ? rawRsvpPage.locked : {};
+function buildSectionConfigs(rsvpPageObj) {
+  const rawAcc = rsvpPageObj?.acceptance && typeof rsvpPageObj.acceptance === 'object' ? rsvpPageObj.acceptance : {};
+  const rawLock = rsvpPageObj?.locked && typeof rsvpPageObj.locked === 'object' ? rsvpPageObj.locked : {};
+  return {
+    acceptance: {
+      paper: pickHex(rawAcc.paper, baseTheme.paper),
+      ink: pickHex(rawAcc.ink, baseTheme.ink),
+      accent: pickHex(rawAcc.accent, baseTheme.accent),
+      acceptColor: pickHex(rawAcc.acceptColor, '#1f5442'),
+      rejectColor: pickHex(rawAcc.rejectColor, '#803342'),
+      titleFont: pickFont(rawAcc.titleFont, baseTheme.titleFont),
+      bodyFont: pickFont(rawAcc.bodyFont, baseTheme.bodyFont),
+      frame: pickStr(rawAcc.frame, baseTheme.frame),
+      crest: pickStr(rawAcc.crest, baseTheme.crest),
+      divider: pickStr(rawAcc.divider, baseTheme.divider),
+      cardMaxWidth: Number.isFinite(Number(rawAcc.cardMaxWidth)) ? Math.min(680, Math.max(380, Number(rawAcc.cardMaxWidth))) : 530,
+      paddingY: Number.isFinite(Number(rawAcc.paddingY)) ? Math.min(72, Math.max(20, Number(rawAcc.paddingY))) : 42,
+      buttonRadius: Number.isFinite(Number(rawAcc.buttonRadius)) ? Math.min(30, Math.max(0, Number(rawAcc.buttonRadius))) : 10,
+      kicker: pickStr(rawAcc.kicker, baseTheme.kicker),
+      introText: pickStr(rawAcc.introText, ''),
+      acceptLabel: pickStr(rawAcc.acceptLabel, 'Accept'),
+      rejectLabel: pickStr(rawAcc.rejectLabel, 'Reject'),
+      noteText: pickStr(rawAcc.noteText, 'Accepting updates our wedding guest list and downloads your 2-page formal invitation with the venue map QR code.'),
+      showPalette: rawAcc.showPalette !== false,
+      hashtag: typeof rawAcc.hashtag === 'string' ? rawAcc.hashtag.trim() : '#ALaraLoveThatFitsTheBill',
+      cutouts: Array.isArray(rawAcc.cutouts) ? rawAcc.cutouts : [],
+      textBoxes: Array.isArray(rawAcc.textBoxes) ? rawAcc.textBoxes : [],
+      textBlocks: rawAcc.textBlocks && typeof rawAcc.textBlocks === 'object' ? rawAcc.textBlocks : {}
+    },
+    locked: {
+      paper: pickHex(rawLock.paper, baseTheme.paper),
+      ink: pickHex(rawLock.ink, baseTheme.ink),
+      accent: pickHex(rawLock.accent, baseTheme.accent),
+      acceptedBadgeColor: pickHex(rawLock.acceptedBadgeColor, '#1f5442'),
+      declinedBadgeColor: pickHex(rawLock.declinedBadgeColor, '#803342'),
+      downloadButtonColor: pickHex(rawLock.downloadButtonColor, pickHex(rawLock.acceptedBadgeColor, '#1f5442')),
+      titleFont: pickFont(rawLock.titleFont, baseTheme.titleFont),
+      bodyFont: pickFont(rawLock.bodyFont, baseTheme.bodyFont),
+      frame: pickStr(rawLock.frame, baseTheme.frame),
+      crest: pickStr(rawLock.crest, 'cameo'),
+      divider: pickStr(rawLock.divider, baseTheme.divider),
+      cardMaxWidth: Number.isFinite(Number(rawLock.cardMaxWidth)) ? Math.min(680, Math.max(380, Number(rawLock.cardMaxWidth))) : 530,
+      paddingY: Number.isFinite(Number(rawLock.paddingY)) ? Math.min(72, Math.max(20, Number(rawLock.paddingY))) : 42,
+      buttonRadius: Number.isFinite(Number(rawLock.buttonRadius)) ? Math.min(30, Math.max(0, Number(rawLock.buttonRadius))) : 10,
+      kicker: pickStr(rawLock.kicker, baseTheme.kicker),
+      ribbonText: pickStr(rawLock.ribbonText, 'RSVP Already Confirmed'),
+      headingText: pickStr(rawLock.headingText, 'Your RSVP Has Already Been Confirmed'),
+      downloadLabel: pickStr(rawLock.downloadLabel, 'Download Formal Invitation & Venue QR (PDF)'),
+      footnoteText: pickStr(rawLock.footnoteText, 'Your response has already been confirmed and locked. Should you need any adjustment, kindly reach out to Bill & Lara directly.'),
+      showPalette: rawLock.showPalette !== false,
+      hashtag: typeof rawLock.hashtag === 'string' ? rawLock.hashtag.trim() : '#ALaraLoveThatFitsTheBill',
+      cutouts: Array.isArray(rawLock.cutouts) ? rawLock.cutouts : [],
+      textBoxes: Array.isArray(rawLock.textBoxes) ? rawLock.textBoxes : [],
+      textBlocks: rawLock.textBlocks && typeof rawLock.textBlocks === 'object' ? rawLock.textBlocks : {}
+    }
+  };
+}
 
-const acceptanceCfg = {
-  paper: pickHex(rawAcc.paper, baseTheme.paper),
-  ink: pickHex(rawAcc.ink, baseTheme.ink),
-  accent: pickHex(rawAcc.accent, baseTheme.accent),
-  acceptColor: pickHex(rawAcc.acceptColor, '#1f5442'),
-  rejectColor: pickHex(rawAcc.rejectColor, '#803342'),
-  titleFont: pickFont(rawAcc.titleFont, baseTheme.titleFont),
-  bodyFont: pickFont(rawAcc.bodyFont, baseTheme.bodyFont),
-  frame: pickStr(rawAcc.frame, baseTheme.frame),
-  crest: pickStr(rawAcc.crest, baseTheme.crest),
-  divider: pickStr(rawAcc.divider, baseTheme.divider),
-  kicker: pickStr(rawAcc.kicker, baseTheme.kicker),
-  introText: pickStr(rawAcc.introText, ''),
-  acceptLabel: pickStr(rawAcc.acceptLabel, 'Accept'),
-  rejectLabel: pickStr(rawAcc.rejectLabel, 'Reject'),
-  noteText: pickStr(rawAcc.noteText, 'Accepting updates our wedding guest list and downloads your 2-page formal invitation with the venue map QR code.'),
-  showPalette: rawAcc.showPalette !== false,
-  hashtag: typeof rawAcc.hashtag === 'string' ? rawAcc.hashtag.trim() : '#ALaraLoveThatFitsTheBill'
-};
-
-const lockedCfg = {
-  paper: pickHex(rawLock.paper, baseTheme.paper),
-  ink: pickHex(rawLock.ink, baseTheme.ink),
-  accent: pickHex(rawLock.accent, baseTheme.accent),
-  acceptedBadgeColor: pickHex(rawLock.acceptedBadgeColor, '#1f5442'),
-  declinedBadgeColor: pickHex(rawLock.declinedBadgeColor, '#803342'),
-  downloadButtonColor: pickHex(rawLock.downloadButtonColor, pickHex(rawLock.acceptedBadgeColor, '#1f5442')),
-  titleFont: pickFont(rawLock.titleFont, baseTheme.titleFont),
-  bodyFont: pickFont(rawLock.bodyFont, baseTheme.bodyFont),
-  frame: pickStr(rawLock.frame, baseTheme.frame),
-  crest: pickStr(rawLock.crest, 'cameo'),
-  divider: pickStr(rawLock.divider, baseTheme.divider),
-  kicker: pickStr(rawLock.kicker, baseTheme.kicker),
-  ribbonText: pickStr(rawLock.ribbonText, 'RSVP Already Confirmed'),
-  headingText: pickStr(rawLock.headingText, 'Your RSVP Has Already Been Confirmed'),
-  downloadLabel: pickStr(rawLock.downloadLabel, 'Download Formal Invitation & Venue QR (PDF)'),
-  footnoteText: pickStr(rawLock.footnoteText, 'Your response has already been confirmed and locked. Should you need any adjustment, kindly reach out to Bill & Lara directly.'),
-  showPalette: rawLock.showPalette !== false,
-  hashtag: typeof rawLock.hashtag === 'string' ? rawLock.hashtag.trim() : '#ALaraLoveThatFitsTheBill'
-};
+let { acceptance: acceptanceCfg, locked: lockedCfg } = buildSectionConfigs(rawRsvpPage);
+let currentMode = savedRsvp === 'Yes' || savedRsvp === 'No' ? 'locked' : 'acceptance';
 
 function isDarkHex(hex) {
   const [r, g, b] = hex.slice(1).match(/../g).map(v => parseInt(v, 16) / 255);
@@ -94,6 +111,7 @@ function isDarkHex(hex) {
 }
 
 function renderCornerSvg(frame, accent) {
+  if (frame === 'none') return '';
   let inner = `<path d="M6 82C10 38 38 10 82 6" fill="none" stroke="${accent}" stroke-width="2.2"/><path d="M16 60C4 46 10 28 26 30C24 46 20 54 16 60ZM34 36C28 18 42 6 56 14C50 28 42 34 34 36ZM60 18C62 2 78 0 84 10C74 18 66 20 60 18Z" fill="${accent}" opacity=".82"/><circle cx="24" cy="24" r="3" fill="${accent}"/>`;
   if (frame === 'filigree') {
     inner = `<path d="M8 62C8 30 30 8 62 8M20 72C20 38 38 20 72 20" fill="none" stroke="${accent}" stroke-width="2"/><path d="M30 52C20 44 24 28 38 30C48 32 46 46 36 46" fill="none" stroke="${accent}" stroke-width="1.6"/><circle cx="16" cy="16" r="3.5" fill="${accent}"/>`;
@@ -110,6 +128,7 @@ function renderCornerSvg(frame, accent) {
 }
 
 function renderCrestSvg(crest, paper, ink, accent) {
+  if (crest === 'none') return '';
   if (crest === 'starlight') {
     return `<svg class="crest" viewBox="0 0 80 80"><circle cx="40" cy="40" r="24" fill="none" stroke="${accent}" stroke-width="1.4" opacity=".8"/><circle cx="40" cy="40" r="18" fill="none" stroke="${accent}" stroke-width="1" stroke-dasharray="3 4"/><path d="M40 18L44 36L62 40L44 44L40 62L36 44L18 40L36 36Z" fill="${accent}"/><circle cx="10" cy="40" r="2.8" fill="${accent}"/><circle cx="70" cy="40" r="2.8" fill="${accent}"/></svg>`;
   }
@@ -133,6 +152,7 @@ function renderCrestSvg(crest, paper, ink, accent) {
 }
 
 function renderDividerSvg(divider, accent) {
+  if (divider === 'none') return '';
   if (divider === 'stars') {
     return `<svg class="divider" viewBox="0 0 240 24"><line x1="12" y1="12" x2="88" y2="12" stroke="${accent}" stroke-width="1.2" opacity=".8"/><line x1="152" y1="12" x2="228" y2="12" stroke="${accent}" stroke-width="1.2" opacity=".8"/><path d="M120 4L122.2 9.8L128 12L122.2 14.2L120 20L117.8 14.2L112 12L117.8 9.8Z" fill="${accent}"/><circle cx="102" cy="12" r="2.2" fill="${accent}"/><circle cx="138" cy="12" r="2.2" fill="${accent}"/></svg>`;
   }
@@ -151,6 +171,106 @@ function renderDividerSvg(divider, accent) {
 const rootStyle = document.documentElement.style;
 const paletteStrip = document.querySelector('.palette-strip');
 const hashtagEl = document.querySelector('.hashtag');
+const cutoutsBehindEl = document.querySelector('#cutouts-behind');
+const cutoutsAboveEl = document.querySelector('#cutouts-above');
+const customTextboxesEl = document.querySelector('#custom-textboxes');
+
+function resolveColorRole(colorSpec, cfg) {
+  if (!colorSpec || colorSpec === 'ink') return cfg.ink;
+  if (colorSpec === 'accent') return cfg.accent;
+  if (colorSpec === 'paper') return cfg.paper;
+  return HEX_RE.test(colorSpec) ? colorSpec : cfg.ink;
+}
+
+function applyBlockOverrides(cfg) {
+  const map = {
+    kicker: document.querySelector('#kicker'),
+    title: document.querySelector('#heading'),
+    meta: document.querySelector('#meta'),
+    intro: document.querySelector('#message'),
+    note: document.querySelector('#note'),
+    ribbon: document.querySelector('#confirmed-ribbon'),
+    heading: document.querySelector('#confirmed-title'),
+    footnote: document.querySelector('#confirmed-footnote'),
+    hashtag: hashtagEl
+  };
+  const blocks = cfg.textBlocks || {};
+  for (const [id, el] of Object.entries(map)) {
+    if (!el) continue;
+    const ov = blocks[id];
+    el.style.fontFamily = '';
+    el.style.fontStyle = '';
+    el.style.fontWeight = '';
+    el.style.fontSize = '';
+    el.style.textAlign = '';
+    el.style.color = '';
+    el.style.textTransform = '';
+    el.style.letterSpacing = '';
+    el.style.transform = '';
+    if (!ov || typeof ov !== 'object') continue;
+    if (ov.hidden === true) el.hidden = true;
+    if (SAFE_FONTS.has(ov.fontFamily)) el.style.fontFamily = `'${ov.fontFamily}', Georgia, serif`;
+    if (typeof ov.fontStyle === 'string') {
+      el.style.fontStyle = ov.fontStyle.includes('italic') ? 'italic' : 'normal';
+      el.style.fontWeight = ov.fontStyle.includes('bold') ? '700' : '400';
+    }
+    if (Number.isFinite(Number(ov.fontSize))) el.style.fontSize = `${Math.min(72, Math.max(10, Number(ov.fontSize)))}px`;
+    if (['left', 'center', 'right', 'justify'].includes(ov.align)) el.style.textAlign = ov.align;
+    if (ov.color) el.style.color = resolveColorRole(ov.color, cfg);
+    if (ov.uppercase !== undefined) el.style.textTransform = ov.uppercase ? 'uppercase' : 'none';
+    if (Number.isFinite(Number(ov.letterSpacing))) el.style.letterSpacing = `${Number(ov.letterSpacing)}px`;
+    const ox = Number(ov.offsetX) || 0;
+    const oy = Number(ov.offsetY) || 0;
+    if (ox || oy) el.style.transform = `translate(${ox}px, ${oy}px)`;
+  }
+}
+
+function renderCustomOverlays(cfg) {
+  if (cutoutsBehindEl) cutoutsBehindEl.innerHTML = '';
+  if (cutoutsAboveEl) cutoutsAboveEl.innerHTML = '';
+  if (customTextboxesEl) customTextboxesEl.innerHTML = '';
+
+  const cutouts = Array.isArray(cfg.cutouts) ? cfg.cutouts : [];
+  for (const c of cutouts) {
+    if (!c || typeof c.dataUrl !== 'string' || !c.dataUrl.startsWith('data:image/png;base64,')) continue;
+    const img = document.createElement('img');
+    img.className = 'placed-cutout-img';
+    img.src = c.dataUrl;
+    img.alt = '';
+    img.style.left = `${Math.min(100, Math.max(0, Number(c.x) || 50))}%`;
+    img.style.top = `${Math.min(100, Math.max(0, Number(c.y) || 18))}%`;
+    img.style.width = `${Math.min(95, Math.max(5, Number(c.width) || 28))}%`;
+    img.style.opacity = String(Math.min(1, Math.max(0.1, Number(c.opacity ?? 1))));
+    const rot = Number(c.rotation) || 0;
+    const flip = c.flipX ? ' scaleX(-1)' : '';
+    img.style.transform = `translate(-50%, -50%) rotate(${rot}deg)${flip}`;
+    if (c.layer === 'behind-text' && cutoutsBehindEl) cutoutsBehindEl.append(img);
+    else if (cutoutsAboveEl) cutoutsAboveEl.append(img);
+  }
+
+  const boxes = Array.isArray(cfg.textBoxes) ? cfg.textBoxes : [];
+  for (const tb of boxes) {
+    if (!tb || typeof tb.text !== 'string' || !tb.text.trim()) continue;
+    const div = document.createElement('div');
+    div.className = 'custom-textbox-node';
+    div.textContent = tb.text;
+    div.style.left = `${Math.min(100, Math.max(0, Number(tb.x) || 50))}%`;
+    div.style.top = `${Math.min(100, Math.max(0, Number(tb.y) || 20))}%`;
+    div.style.width = `${Math.min(96, Math.max(15, Number(tb.maxWidth) || 82))}%`;
+    div.style.transform = 'translate(-50%, -50%)';
+    div.style.fontFamily = `'${pickFont(tb.fontFamily, cfg.bodyFont)}', Georgia, serif`;
+    div.style.fontStyle = String(tb.fontStyle || '').includes('italic') ? 'italic' : 'normal';
+    div.style.fontWeight = String(tb.fontStyle || '').includes('bold') ? '700' : '400';
+    div.style.fontSize = `${Math.min(72, Math.max(10, Number(tb.fontSize) || 16))}px`;
+    div.style.textAlign = ['left', 'center', 'right', 'justify'].includes(tb.align) ? tb.align : 'center';
+    div.style.color = resolveColorRole(tb.color, cfg);
+    if (tb.uppercase) div.style.textTransform = 'uppercase';
+    if (Number.isFinite(Number(tb.letterSpacing)) && Number(tb.letterSpacing) !== 0) {
+      div.style.letterSpacing = `${Number(tb.letterSpacing)}px`;
+    }
+    if (customTextboxesEl) customTextboxesEl.append(div);
+  }
+}
 
 function applyVisualTheme(cfg) {
   const dark = isDarkHex(cfg.paper);
@@ -168,6 +288,9 @@ function applyVisualTheme(cfg) {
   rootStyle.setProperty('--accept', cfg.acceptColor || cfg.acceptedBadgeColor || '#1f5442');
   rootStyle.setProperty('--reject', cfg.rejectColor || cfg.declinedBadgeColor || '#803342');
   rootStyle.setProperty('--download-bg', cfg.downloadButtonColor || cfg.acceptedBadgeColor || '#1f5442');
+  rootStyle.setProperty('--card-max-w', `${cfg.cardMaxWidth || 530}px`);
+  rootStyle.setProperty('--pad-y', `${cfg.paddingY || 42}px`);
+  rootStyle.setProperty('--btn-radius', `${cfg.buttonRadius ?? 10}px`);
 
   document.querySelector('#stationery-card').dataset.frame = cfg.frame;
   document.querySelector('#frame-corners').innerHTML = renderCornerSvg(cfg.frame, cfg.accent);
@@ -179,9 +302,11 @@ function applyVisualTheme(cfg) {
     hashtagEl.textContent = cfg.hashtag;
     hashtagEl.hidden = !cfg.hashtag;
   }
+  applyBlockOverrides(cfg);
+  renderCustomOverlays(cfg);
 }
 
-applyVisualTheme(savedRsvp === 'Yes' || savedRsvp === 'No' ? lockedCfg : acceptanceCfg);
+applyVisualTheme(currentMode === 'locked' ? lockedCfg : acceptanceCfg);
 
 const card = document.querySelector('#stationery-card');
 const form = document.querySelector('#rsvp-form');
@@ -231,6 +356,7 @@ function formatRecordedAt(iso) {
 let cachedPdfUrl = '';
 
 function showConfirmedState({ rsvp, attending, responseAt, fresh = false, blobUrl = '' }) {
+  currentMode = 'locked';
   applyVisualTheme(lockedCfg);
   const accepted = rsvp === 'Yes';
   const confirmedNames = accepted ? (attending.length > 0 ? attending : guestNames) : [];
@@ -349,6 +475,25 @@ if (/^[A-Za-z0-9_-]{43}$/.test(token) && /^\d{13}\.[a-f0-9]{64}$/.test(proof)) {
     metaEl.textContent = metaParam;
     metaEl.hidden = false;
   }
+
+  // Hydrate full custom design (including placed PNG cutouts, custom textboxes & block overrides)
+  fetch(`${API_BASE}${token}/design?proof=${encodeURIComponent(proof)}`, {
+    method: 'GET',
+    referrerPolicy: 'no-referrer',
+    credentials: 'omit',
+    redirect: 'error',
+    signal: AbortSignal.timeout(15000)
+  })
+    .then(r => (r.ok ? r.json() : null))
+    .then(data => {
+      if (data?.rsvpPage && typeof data.rsvpPage === 'object') {
+        const next = buildSectionConfigs(data.rsvpPage);
+        acceptanceCfg = next.acceptance;
+        lockedCfg = next.locked;
+        applyVisualTheme(currentMode === 'locked' ? lockedCfg : acceptanceCfg);
+      }
+    })
+    .catch(() => {});
 
   if (savedRsvp === 'Yes' || savedRsvp === 'No') {
     showConfirmedState({
