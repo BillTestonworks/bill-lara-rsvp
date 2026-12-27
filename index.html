@@ -26,6 +26,32 @@
   <p id="message" role="status">Open your invitation PDF and tap Accept or Reject to confirm your attendance here.</p>
   <div id="error" class="error-banner" role="alert" hidden></div>
 
+  <section id="confirmed-view" class="confirmed-view" aria-live="polite" hidden>
+    <div class="confirmed-ribbon" id="confirmed-ribbon">RSVP Already Confirmed</div>
+    <h2 class="confirmed-title" id="confirmed-title">Your Response Is Recorded</h2>
+    <div class="confirmed-status-pill" id="confirmed-status-pill"></div>
+    <dl class="confirmed-ledger">
+      <div class="ledger-row">
+        <dt>Status</dt>
+        <dd id="confirmed-status-text"></dd>
+      </div>
+      <div class="ledger-row">
+        <dt>Confirmed Guest(s)</dt>
+        <dd id="confirmed-guests-list"></dd>
+      </div>
+      <div class="ledger-row" id="confirmed-declined-row" hidden>
+        <dt>Not Attending</dt>
+        <dd id="confirmed-declined-list"></dd>
+      </div>
+      <div class="ledger-row" id="confirmed-time-row" hidden>
+        <dt>Recorded On</dt>
+        <dd id="confirmed-time-text"></dd>
+      </div>
+    </dl>
+    <button type="button" id="confirmed-download-btn" class="download-btn confirmed-download-btn" hidden>Download Formal Invitation &amp; Venue QR (PDF)</button>
+    <p class="confirmed-footnote" id="confirmed-footnote">Your RSVP has already been confirmed and locked. Should you need any adjustment, kindly reach out to the hosts directly.</p>
+  </section>
+
   <form id="rsvp-form" hidden>
     <section class="party-box" id="party-box">
       <div class="eyebrow party-eyebrow" id="party-label">Invited Guest</div>

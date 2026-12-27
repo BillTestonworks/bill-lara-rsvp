@@ -5,6 +5,7 @@ const choiceHint = params.get('choice') || '';
 const titleParam = params.get('title') || 'Bill & Lara';
 const metaParam = params.get('meta') || '';
 const savedRsvp = params.get('rsvp') || 'Pending';
+const savedResponseAt = params.get('responseAt') || '';
 
 const parseJson = (raw, fallback) => {
   if (!raw) return fallback;
@@ -69,6 +70,9 @@ function renderCrestSvg(crest, paper, ink, accent) {
   if (crest === 'crown') {
     return `<svg class="crest" viewBox="0 0 80 64"><path d="M16 44L12 24L28 34L40 16L52 34L68 24L64 44Z" fill="none" stroke="${accent}" stroke-width="2.2"/><line x1="16" y1="50" x2="64" y2="50" stroke="${accent}" stroke-width="2"/><circle cx="40" cy="12" r="3.5" fill="${accent}"/></svg>`;
   }
+  if (crest === 'cameo') {
+    return `<svg class="crest" viewBox="0 0 96 80"><ellipse cx="48" cy="40" rx="24" ry="30" fill="none" stroke="${accent}" stroke-width="2.2"/><ellipse cx="48" cy="40" rx="18" ry="24" fill="none" stroke="${accent}" stroke-width="1" stroke-dasharray="2 3"/><path d="M48 27C54 34 54 46 48 53C42 46 42 34 48 27Z" fill="none" stroke="${accent}" stroke-width="1.6"/><circle cx="48" cy="40" r="3.8" fill="${accent}"/><path d="M8 40Q18 31 24 40Q18 49 8 40ZM88 40Q78 31 72 40Q78 49 88 40Z" fill="${accent}" opacity=".72"/></svg>`;
+  }
   // Default: blossom
   return `<svg class="crest" viewBox="0 0 80 80"><circle cx="40" cy="25" r="10" fill="${accent}" opacity=".84"/><circle cx="54.3" cy="35.4" r="10" fill="${accent}" opacity=".84"/><circle cx="48.8" cy="52.1" r="10" fill="${accent}" opacity=".84"/><circle cx="31.2" cy="52.1" r="10" fill="${accent}" opacity=".84"/><circle cx="25.7" cy="35.4" r="10" fill="${accent}" opacity=".84"/><circle cx="40" cy="40" r="7" fill="${paper}"/><circle cx="40" cy="40" r="3.5" fill="${ink}"/></svg>`;
 }
@@ -107,6 +111,7 @@ document.querySelector('#crest-slot').innerHTML = renderCrestSvg(theme.crest, th
 document.querySelector('#divider-slot').innerHTML = renderDividerSvg(theme.divider, theme.accent);
 document.querySelector('#kicker').textContent = theme.kicker;
 
+const card = document.querySelector('#stationery-card');
 const form = document.querySelector('#rsvp-form');
 const heading = document.querySelector('#heading');
 const metaEl = document.querySelector('#meta');
@@ -119,8 +124,148 @@ const note = document.querySelector('#note');
 const btnAccept = document.querySelector('#btn-accept');
 const btnReject = document.querySelector('#btn-reject');
 const download = document.querySelector('#download');
+const confirmedView = document.querySelector('#confirmed-view');
+const confirmedRibbon = document.querySelector('#confirmed-ribbon');
+const confirmedTitle = document.querySelector('#confirmed-title');
+const confirmedStatusPill = document.querySelector('#confirmed-status-pill');
+const confirmedStatusText = document.querySelector('#confirmed-status-text');
+const confirmedGuestsList = document.querySelector('#confirmed-guests-list');
+const confirmedDeclinedRow = document.querySelector('#confirmed-declined-row');
+const confirmedDeclinedList = document.querySelector('#confirmed-declined-list');
+const confirmedTimeRow = document.querySelector('#confirmed-time-row');
+const confirmedTimeText = document.querySelector('#confirmed-time-text');
+const confirmedDownloadBtn = document.querySelector('#confirmed-download-btn');
+const confirmedFootnote = document.querySelector('#confirmed-footnote');
 
 const API_BASE = 'https://zsxwuklwvmtihxfzyfjr.supabase.co/functions/v1/wedding-rsvp/i/';
+
+function formatRecordedAt(iso) {
+  if (!iso) return '';
+  try {
+    const dt = new Date(iso);
+    if (Number.isNaN(dt.getTime())) return '';
+    return new Intl.DateTimeFormat('en-US', {
+      month: 'long',
+      day: 'numeric',
+      year: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit'
+    }).format(dt);
+  } catch {
+    return '';
+  }
+}
+
+let cachedPdfUrl = '';
+
+function showConfirmedState({ rsvp, attending, responseAt, fresh = false, blobUrl = '' }) {
+  const accepted = rsvp === 'Yes';
+  const confirmedNames = accepted ? (attending.length > 0 ? attending : guestNames) : [];
+  const confirmedSet = new Set(confirmedNames);
+  const notAttending = accepted ? guestNames.filter(n => !confirmedSet.has(n)) : [];
+
+  card.classList.add('is-confirmed');
+  form.hidden = true;
+  note.hidden = true;
+  message.hidden = true;
+  errorEl.hidden = true;
+  download.hidden = true;
+  confirmedView.hidden = false;
+
+  confirmedRibbon.textContent = fresh ? 'RSVP Confirmed' : 'RSVP Already Confirmed';
+  confirmedTitle.textContent = fresh
+    ? (accepted ? 'We Look Forward to Celebrating With You' : 'Thank You for Letting Us Know')
+    : 'Your RSVP Has Already Been Confirmed';
+
+  confirmedStatusPill.className = `confirmed-status-pill ${accepted ? 'accepted' : 'declined'}`;
+  confirmedStatusPill.textContent = accepted
+    ? `✓ Accepted · ${confirmedNames.length} of ${Math.max(1, guestNames.length)} Attending`
+    : '✕ Declined · Unable to Attend';
+
+  confirmedStatusText.textContent = accepted
+    ? `Joyfully Accepts (${confirmedNames.length} guest${confirmedNames.length === 1 ? '' : 's'} attending)`
+    : `Regretfully Declines (0 of ${Math.max(1, guestNames.length)} attending)`;
+
+  confirmedGuestsList.innerHTML = '';
+  if (accepted) {
+    confirmedNames.forEach(name => {
+      const chip = document.createElement('span');
+      chip.className = 'confirmed-guest-chip';
+      chip.textContent = `✓ ${name}`;
+      confirmedGuestsList.append(chip);
+    });
+  } else {
+    const chip = document.createElement('span');
+    chip.className = 'confirmed-guest-chip muted';
+    chip.textContent = guestNames.length > 0 ? `${guestNames.join(' & ')} — Unable to attend` : 'Unable to attend';
+    confirmedGuestsList.append(chip);
+  }
+
+  if (accepted && notAttending.length > 0) {
+    confirmedDeclinedRow.hidden = false;
+    confirmedDeclinedList.innerHTML = '';
+    notAttending.forEach(name => {
+      const chip = document.createElement('span');
+      chip.className = 'confirmed-guest-chip muted';
+      chip.textContent = name;
+      confirmedDeclinedList.append(chip);
+    });
+  } else {
+    confirmedDeclinedRow.hidden = true;
+  }
+
+  const formattedTime = formatRecordedAt(responseAt);
+  if (formattedTime) {
+    confirmedTimeRow.hidden = false;
+    confirmedTimeText.textContent = formattedTime;
+  } else {
+    confirmedTimeRow.hidden = true;
+  }
+
+  if (blobUrl) cachedPdfUrl = blobUrl;
+  confirmedDownloadBtn.hidden = !accepted;
+  confirmedFootnote.textContent = fresh
+    ? (accepted
+      ? 'Your attendance is now recorded in our wedding ledger. Keep your 2-page formal invitation for venue directions.'
+      : 'Your response has been saved in our wedding ledger. You will be dearly missed.')
+    : 'Your response has already been confirmed and locked. Should you need any adjustment, kindly reach out to Bill & Lara directly.';
+}
+
+confirmedDownloadBtn.addEventListener('click', async () => {
+  errorEl.hidden = true;
+  if (cachedPdfUrl) {
+    const a = document.createElement('a');
+    a.href = cachedPdfUrl;
+    a.download = 'Bill-and-Lara-Formal-Invitation.pdf';
+    a.click();
+    return;
+  }
+  confirmedDownloadBtn.disabled = true;
+  confirmedDownloadBtn.textContent = 'Preparing Formal Invitation…';
+  try {
+    const res = await fetch(`${API_BASE}${token}/formal.pdf?proof=${encodeURIComponent(proof)}`, {
+      method: 'GET',
+      referrerPolicy: 'no-referrer',
+      credentials: 'omit',
+      redirect: 'error',
+      signal: AbortSignal.timeout(30000)
+    });
+    if (!res.ok) throw Error();
+    const file = await res.blob();
+    if (file.type !== 'application/pdf' || await file.slice(0, 5).text() !== '%PDF-') throw Error();
+    cachedPdfUrl = URL.createObjectURL(file);
+    const a = document.createElement('a');
+    a.href = cachedPdfUrl;
+    a.download = 'Bill-and-Lara-Formal-Invitation.pdf';
+    a.click();
+  } catch {
+    errorEl.textContent = 'Could not download your formal invitation. Please reopen your invitation link to refresh.';
+    errorEl.hidden = false;
+  } finally {
+    confirmedDownloadBtn.disabled = false;
+    confirmedDownloadBtn.textContent = 'Download Formal Invitation & Venue QR (PDF)';
+  }
+});
 
 if (/^[A-Za-z0-9_-]{43}$/.test(token) && /^\d{13}\.[a-f0-9]{64}$/.test(proof)) {
   history.replaceState(null, '', location.pathname);
@@ -131,47 +276,50 @@ if (/^[A-Za-z0-9_-]{43}$/.test(token) && /^\d{13}\.[a-f0-9]{64}$/.test(proof)) {
     metaEl.hidden = false;
   }
 
-  form.hidden = note.hidden = false;
-  const isMulti = guestNames.length > 1;
-  partyLabel.textContent = isMulti ? `Select who will attend (${guestNames.length} invited)` : 'Invited Guest';
-  partyHelp.textContent = isMulti
-    ? 'Check 1 or both names above before tapping Accept. Tap Reject if neither guest can attend.'
-    : 'Tap Accept to confirm your attendance and unlock your formal invitation with venue directions.';
-
-  const checkedSet = new Set(savedRsvp === 'Yes' && savedAttending.length > 0 ? savedAttending : guestNames);
-  guestNames.forEach((name, idx) => {
-    const label = document.createElement('label');
-    label.className = 'guest-check';
-    label.htmlFor = `guest-${idx}`;
-    const input = document.createElement('input');
-    input.type = 'checkbox';
-    input.id = `guest-${idx}`;
-    input.name = 'attending';
-    input.value = name;
-    input.checked = checkedSet.has(name);
-    const span = document.createElement('span');
-    span.textContent = name;
-    label.append(input, span);
-    guestList.append(label);
-  });
-
-  if (savedRsvp === 'Yes') {
-    const confirmedList = savedAttending.length > 0 ? savedAttending : guestNames;
-    message.textContent = `Current saved response: Attending (${confirmedList.length} guest${confirmedList.length === 1 ? '' : 's'} — ${confirmedList.join(' & ')}). You may update your selection below.`;
-  } else if (savedRsvp === 'No') {
-    message.textContent = 'Current saved response: Unable to attend. You may change your response below.';
-  } else if (choiceHint === 'Yes') {
-    message.textContent = isMulti
-      ? 'Confirm which guest(s) will attend below, then tap Accept.'
-      : 'Tap Accept below to confirm and download your formal invitation.';
-    btnAccept.classList.add('suggested');
-  } else if (choiceHint === 'No') {
-    message.textContent = 'Tap Reject below to confirm that you cannot attend.';
-    btnReject.classList.add('suggested');
+  if (savedRsvp === 'Yes' || savedRsvp === 'No') {
+    showConfirmedState({
+      rsvp: savedRsvp,
+      attending: savedAttending,
+      responseAt: savedResponseAt,
+      fresh: false
+    });
   } else {
-    message.textContent = isMulti
-      ? 'Select who will attend from your party, then tap Accept or Reject.'
-      : 'Please confirm your attendance below.';
+    form.hidden = note.hidden = false;
+    const isMulti = guestNames.length > 1;
+    partyLabel.textContent = isMulti ? `Select who will attend (${guestNames.length} invited)` : 'Invited Guest';
+    partyHelp.textContent = isMulti
+      ? 'Check 1 or both names above before tapping Accept. Tap Reject if neither guest can attend.'
+      : 'Tap Accept to confirm your attendance and unlock your formal invitation with venue directions.';
+
+    guestNames.forEach((name, idx) => {
+      const label = document.createElement('label');
+      label.className = 'guest-check';
+      label.htmlFor = `guest-${idx}`;
+      const input = document.createElement('input');
+      input.type = 'checkbox';
+      input.id = `guest-${idx}`;
+      input.name = 'attending';
+      input.value = name;
+      input.checked = true;
+      const span = document.createElement('span');
+      span.textContent = name;
+      label.append(input, span);
+      guestList.append(label);
+    });
+
+    if (choiceHint === 'Yes') {
+      message.textContent = isMulti
+        ? 'Confirm which guest(s) will attend below, then tap Accept.'
+        : 'Tap Accept below to confirm and download your formal invitation.';
+      btnAccept.classList.add('suggested');
+    } else if (choiceHint === 'No') {
+      message.textContent = 'Tap Reject below to confirm that you cannot attend.';
+      btnReject.classList.add('suggested');
+    } else {
+      message.textContent = isMulti
+        ? 'Select who will attend from your party, then tap Accept or Reject.'
+        : 'Please confirm your attendance below.';
+    }
   }
 }
 
@@ -216,24 +364,46 @@ form.addEventListener('submit', async event => {
       redirect: 'error',
       signal: AbortSignal.timeout(30000)
     });
+    if (response.status === 409) {
+      const conflict = await response.json().catch(() => null);
+      if (conflict?.alreadyConfirmed) {
+        showConfirmedState({
+          rsvp: conflict.rsvp,
+          attending: Array.isArray(conflict.attendingNames) ? conflict.attendingNames : [],
+          responseAt: conflict.responseAt || '',
+          fresh: false
+        });
+        return;
+      }
+    }
     if (!response.ok) throw Error();
 
     if (choice === 'No') {
       const json = await response.json();
       if (!json.declined) throw Error();
-      heading.textContent = 'Thank you';
-      message.textContent = 'Your decline has been saved to our guest list. You’ll be missed.';
+      showConfirmedState({
+        rsvp: 'No',
+        attending: [],
+        responseAt: new Date().toISOString(),
+        fresh: true
+      });
     } else {
       const file = await response.blob();
       if (file.type !== 'application/pdf' || await file.slice(0, 5).text() !== '%PDF-') throw Error();
       const confirmedNames = checked.length > 0 ? checked : guestNames.slice(0, 1);
-      heading.textContent = 'See you there!';
-      message.textContent = `Confirmed for ${confirmedNames.length} guest${confirmedNames.length === 1 ? '' : 's'}: ${confirmedNames.join(' & ')}.`;
-      download.href = URL.createObjectURL(file);
-      download.hidden = false;
-      download.click();
+      const blobUrl = URL.createObjectURL(file);
+      showConfirmedState({
+        rsvp: 'Yes',
+        attending: confirmedNames,
+        responseAt: new Date().toISOString(),
+        fresh: true,
+        blobUrl
+      });
+      const a = document.createElement('a');
+      a.href = blobUrl;
+      a.download = 'Bill-and-Lara-Formal-Invitation.pdf';
+      a.click();
     }
-    form.hidden = note.hidden = true;
   } catch {
     errorEl.textContent = 'We couldn’t verify your response. Please reopen your invitation PDF and try again.';
     errorEl.hidden = false;
