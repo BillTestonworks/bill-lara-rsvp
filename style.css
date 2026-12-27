@@ -344,7 +344,7 @@ button:disabled{cursor:wait;opacity:.65}
   font-weight:400;
 }
 .confirmed-download-btn{
-  background:var(--accept);
+  background:var(--download-bg,var(--accept));
   margin-top:16px;
   box-shadow:0 8px 22px rgba(31,84,66,.22);
 }

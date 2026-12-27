@@ -26,16 +26,66 @@ const SAFE_FONTS = new Set([
 ]);
 
 const rawTheme = parseJson(params.get('theme'), {});
-const theme = {
-  paper: HEX_RE.test(rawTheme?.paper || '') ? rawTheme.paper : '#fffdf5',
-  ink: HEX_RE.test(rawTheme?.ink || '') ? rawTheme.ink : '#143b4d',
-  accent: HEX_RE.test(rawTheme?.accent || '') ? rawTheme.accent : '#1b7895',
+const rawRsvpPage = parseJson(params.get('rsvpPage'), null);
+
+const baseTheme = {
+  paper: HEX_RE.test(rawTheme?.paper || '') ? rawTheme.paper : '#f9f3e3',
+  ink: HEX_RE.test(rawTheme?.ink || '') ? rawTheme.ink : '#1c2d37',
+  accent: HEX_RE.test(rawTheme?.accent || '') ? rawTheme.accent : '#8c6b3d',
   titleFont: SAFE_FONTS.has(rawTheme?.titleFont) ? rawTheme.titleFont : 'Great Vibes',
-  bodyFont: SAFE_FONTS.has(rawTheme?.bodyFont) ? rawTheme.bodyFont : 'Cormorant Garamond',
-  frame: typeof rawTheme?.frame === 'string' ? rawTheme.frame : 'botanical',
-  crest: typeof rawTheme?.crest === 'string' ? rawTheme.crest : 'blossom',
-  divider: typeof rawTheme?.divider === 'string' ? rawTheme.divider : 'vine',
-  kicker: typeof rawTheme?.kicker === 'string' && rawTheme.kicker.trim() ? rawTheme.kicker.trim() : 'A Lara Love That Fits the Bill'
+  bodyFont: SAFE_FONTS.has(rawTheme?.bodyFont) ? rawTheme.bodyFont : 'EB Garamond',
+  frame: typeof rawTheme?.frame === 'string' ? rawTheme.frame : 'filigree',
+  crest: typeof rawTheme?.crest === 'string' ? rawTheme.crest : 'wax-seal',
+  divider: typeof rawTheme?.divider === 'string' ? rawTheme.divider : 'scroll',
+  kicker: typeof rawTheme?.kicker === 'string' && rawTheme.kicker.trim() ? rawTheme.kicker.trim() : 'The Honour of Your Reply Is Requested'
+};
+
+const pickHex = (v, fb) => (HEX_RE.test(v || '') ? v : fb);
+const pickFont = (v, fb) => (SAFE_FONTS.has(v) ? v : fb);
+const pickStr = (v, fb) => (typeof v === 'string' && v.trim() ? v.trim() : fb);
+
+const rawAcc = rawRsvpPage?.acceptance && typeof rawRsvpPage.acceptance === 'object' ? rawRsvpPage.acceptance : {};
+const rawLock = rawRsvpPage?.locked && typeof rawRsvpPage.locked === 'object' ? rawRsvpPage.locked : {};
+
+const acceptanceCfg = {
+  paper: pickHex(rawAcc.paper, baseTheme.paper),
+  ink: pickHex(rawAcc.ink, baseTheme.ink),
+  accent: pickHex(rawAcc.accent, baseTheme.accent),
+  acceptColor: pickHex(rawAcc.acceptColor, '#1f5442'),
+  rejectColor: pickHex(rawAcc.rejectColor, '#803342'),
+  titleFont: pickFont(rawAcc.titleFont, baseTheme.titleFont),
+  bodyFont: pickFont(rawAcc.bodyFont, baseTheme.bodyFont),
+  frame: pickStr(rawAcc.frame, baseTheme.frame),
+  crest: pickStr(rawAcc.crest, baseTheme.crest),
+  divider: pickStr(rawAcc.divider, baseTheme.divider),
+  kicker: pickStr(rawAcc.kicker, baseTheme.kicker),
+  introText: pickStr(rawAcc.introText, ''),
+  acceptLabel: pickStr(rawAcc.acceptLabel, 'Accept'),
+  rejectLabel: pickStr(rawAcc.rejectLabel, 'Reject'),
+  noteText: pickStr(rawAcc.noteText, 'Accepting updates our wedding guest list and downloads your 2-page formal invitation with the venue map QR code.'),
+  showPalette: rawAcc.showPalette !== false,
+  hashtag: typeof rawAcc.hashtag === 'string' ? rawAcc.hashtag.trim() : '#ALaraLoveThatFitsTheBill'
+};
+
+const lockedCfg = {
+  paper: pickHex(rawLock.paper, baseTheme.paper),
+  ink: pickHex(rawLock.ink, baseTheme.ink),
+  accent: pickHex(rawLock.accent, baseTheme.accent),
+  acceptedBadgeColor: pickHex(rawLock.acceptedBadgeColor, '#1f5442'),
+  declinedBadgeColor: pickHex(rawLock.declinedBadgeColor, '#803342'),
+  downloadButtonColor: pickHex(rawLock.downloadButtonColor, pickHex(rawLock.acceptedBadgeColor, '#1f5442')),
+  titleFont: pickFont(rawLock.titleFont, baseTheme.titleFont),
+  bodyFont: pickFont(rawLock.bodyFont, baseTheme.bodyFont),
+  frame: pickStr(rawLock.frame, baseTheme.frame),
+  crest: pickStr(rawLock.crest, 'cameo'),
+  divider: pickStr(rawLock.divider, baseTheme.divider),
+  kicker: pickStr(rawLock.kicker, baseTheme.kicker),
+  ribbonText: pickStr(rawLock.ribbonText, 'RSVP Already Confirmed'),
+  headingText: pickStr(rawLock.headingText, 'Your RSVP Has Already Been Confirmed'),
+  downloadLabel: pickStr(rawLock.downloadLabel, 'Download Formal Invitation & Venue QR (PDF)'),
+  footnoteText: pickStr(rawLock.footnoteText, 'Your response has already been confirmed and locked. Should you need any adjustment, kindly reach out to Bill & Lara directly.'),
+  showPalette: rawLock.showPalette !== false,
+  hashtag: typeof rawLock.hashtag === 'string' ? rawLock.hashtag.trim() : '#ALaraLoveThatFitsTheBill'
 };
 
 function isDarkHex(hex) {
@@ -51,6 +101,8 @@ function renderCornerSvg(frame, accent) {
     inner = `<path d="M6 6H74V22H22V74H6Z" fill="none" stroke="${accent}" stroke-width="2.2"/><path d="M6 6L58 26M6 6L44 44M6 6L26 58" stroke="${accent}" stroke-width="1.4"/>`;
   } else if (frame === 'editorial' || frame === 'grid') {
     inner = `<path d="M10 42V10H42" fill="none" stroke="${accent}" stroke-width="2.2"/><circle cx="18" cy="18" r="2.8" fill="${accent}"/>`;
+  } else if (frame === 'scalloped') {
+    inner = `<path d="M10 66Q10 10 66 10" fill="none" stroke="${accent}" stroke-width="2"/><circle cx="16" cy="16" r="4.5" fill="${accent}"/><circle cx="34" cy="12" r="2.5" fill="${accent}" opacity=".7"/><circle cx="12" cy="34" r="2.5" fill="${accent}" opacity=".7"/>`;
   }
   return ['tl', 'tr', 'bl', 'br']
     .map(pos => `<svg class="corner ${pos}" viewBox="0 0 88 88">${inner}</svg>`)
@@ -73,6 +125,9 @@ function renderCrestSvg(crest, paper, ink, accent) {
   if (crest === 'cameo') {
     return `<svg class="crest" viewBox="0 0 96 80"><ellipse cx="48" cy="40" rx="24" ry="30" fill="none" stroke="${accent}" stroke-width="2.2"/><ellipse cx="48" cy="40" rx="18" ry="24" fill="none" stroke="${accent}" stroke-width="1" stroke-dasharray="2 3"/><path d="M48 27C54 34 54 46 48 53C42 46 42 34 48 27Z" fill="none" stroke="${accent}" stroke-width="1.6"/><circle cx="48" cy="40" r="3.8" fill="${accent}"/><path d="M8 40Q18 31 24 40Q18 49 8 40ZM88 40Q78 31 72 40Q78 49 88 40Z" fill="${accent}" opacity=".72"/></svg>`;
   }
+  if (crest === 'minimal') {
+    return `<svg class="crest" viewBox="0 0 80 36"><circle cx="40" cy="18" r="10" fill="none" stroke="${accent}" stroke-width="1.6"/><circle cx="40" cy="18" r="4" fill="${accent}"/><line x1="6" y1="18" x2="26" y2="18" stroke="${accent}" stroke-width="1.2"/><line x1="54" y1="18" x2="74" y2="18" stroke="${accent}" stroke-width="1.2"/></svg>`;
+  }
   // Default: blossom
   return `<svg class="crest" viewBox="0 0 80 80"><circle cx="40" cy="25" r="10" fill="${accent}" opacity=".84"/><circle cx="54.3" cy="35.4" r="10" fill="${accent}" opacity=".84"/><circle cx="48.8" cy="52.1" r="10" fill="${accent}" opacity=".84"/><circle cx="31.2" cy="52.1" r="10" fill="${accent}" opacity=".84"/><circle cx="25.7" cy="35.4" r="10" fill="${accent}" opacity=".84"/><circle cx="40" cy="40" r="7" fill="${paper}"/><circle cx="40" cy="40" r="3.5" fill="${ink}"/></svg>`;
 }
@@ -87,29 +142,46 @@ function renderDividerSvg(divider, accent) {
   if (divider === 'scroll') {
     return `<svg class="divider" viewBox="0 0 240 24"><path d="M10 12H92C102 3 114 3 120 12C126 21 138 21 148 12H230" fill="none" stroke="${accent}" stroke-width="1.5"/><circle cx="120" cy="12" r="3" fill="${accent}"/></svg>`;
   }
+  if (divider === 'hairline') {
+    return `<svg class="divider" viewBox="0 0 240 24"><line x1="20" y1="10" x2="220" y2="10" stroke="${accent}" stroke-width="1.6"/><line x1="40" y1="14" x2="200" y2="14" stroke="${accent}" stroke-width=".8" opacity=".7"/></svg>`;
+  }
   return `<svg class="divider" viewBox="0 0 240 24"><path d="M10 12Q65 5 120 12Q175 19 230 12" fill="none" stroke="${accent}" stroke-width="1.4"/><path d="M94 10C102 1 112 3 110 12ZM146 14C138 23 128 21 130 12Z" fill="${accent}" opacity=".85"/><circle cx="120" cy="12" r="3.2" fill="${accent}"/></svg>`;
 }
 
-// Apply Studio theme dynamically to DOM
 const rootStyle = document.documentElement.style;
-const dark = isDarkHex(theme.paper);
-rootStyle.setProperty('--paper', theme.paper);
-rootStyle.setProperty('--ink', theme.ink);
-rootStyle.setProperty('--accent', theme.accent);
-rootStyle.setProperty('--page-bg', dark ? '#0f1624' : '#f4eee0');
-rootStyle.setProperty('--surface', dark ? 'rgba(255,255,255,.06)' : 'rgba(255,255,255,.84)');
-rootStyle.setProperty('--row-bg', dark ? 'rgba(255,255,255,.05)' : '#fffdf8');
-rootStyle.setProperty('--row-checked', dark ? 'rgba(255,255,255,.14)' : 'rgba(27,120,149,.12)');
-rootStyle.setProperty('--muted', dark ? 'rgba(255,248,236,.72)' : '#486573');
-rootStyle.setProperty('--title-font', `'${theme.titleFont}', Georgia, serif`);
-rootStyle.setProperty('--body-font', `'${theme.bodyFont}', Georgia, serif`);
-rootStyle.setProperty('--title-size', theme.titleFont === 'Great Vibes' ? 'clamp(2.9rem,9vw,3.9rem)' : 'clamp(2.1rem,7vw,2.85rem)');
+const paletteStrip = document.querySelector('.palette-strip');
+const hashtagEl = document.querySelector('.hashtag');
 
-document.querySelector('#stationery-card').dataset.frame = theme.frame;
-document.querySelector('#frame-corners').innerHTML = renderCornerSvg(theme.frame, theme.accent);
-document.querySelector('#crest-slot').innerHTML = renderCrestSvg(theme.crest, theme.paper, theme.ink, theme.accent);
-document.querySelector('#divider-slot').innerHTML = renderDividerSvg(theme.divider, theme.accent);
-document.querySelector('#kicker').textContent = theme.kicker;
+function applyVisualTheme(cfg) {
+  const dark = isDarkHex(cfg.paper);
+  rootStyle.setProperty('--paper', cfg.paper);
+  rootStyle.setProperty('--ink', cfg.ink);
+  rootStyle.setProperty('--accent', cfg.accent);
+  rootStyle.setProperty('--page-bg', dark ? '#0f1624' : '#f4eee0');
+  rootStyle.setProperty('--surface', dark ? 'rgba(255,255,255,.06)' : 'rgba(255,255,255,.84)');
+  rootStyle.setProperty('--row-bg', dark ? 'rgba(255,255,255,.05)' : '#fffdf8');
+  rootStyle.setProperty('--row-checked', dark ? 'rgba(255,255,255,.14)' : `color-mix(in srgb, ${cfg.accent} 14%, transparent)`);
+  rootStyle.setProperty('--muted', dark ? 'rgba(255,248,236,.72)' : '#486573');
+  rootStyle.setProperty('--title-font', `'${cfg.titleFont}', Georgia, serif`);
+  rootStyle.setProperty('--body-font', `'${cfg.bodyFont}', Georgia, serif`);
+  rootStyle.setProperty('--title-size', cfg.titleFont === 'Great Vibes' ? 'clamp(2.9rem,9vw,3.9rem)' : 'clamp(2.1rem,7vw,2.85rem)');
+  rootStyle.setProperty('--accept', cfg.acceptColor || cfg.acceptedBadgeColor || '#1f5442');
+  rootStyle.setProperty('--reject', cfg.rejectColor || cfg.declinedBadgeColor || '#803342');
+  rootStyle.setProperty('--download-bg', cfg.downloadButtonColor || cfg.acceptedBadgeColor || '#1f5442');
+
+  document.querySelector('#stationery-card').dataset.frame = cfg.frame;
+  document.querySelector('#frame-corners').innerHTML = renderCornerSvg(cfg.frame, cfg.accent);
+  document.querySelector('#crest-slot').innerHTML = renderCrestSvg(cfg.crest, cfg.paper, cfg.ink, cfg.accent);
+  document.querySelector('#divider-slot').innerHTML = renderDividerSvg(cfg.divider, cfg.accent);
+  document.querySelector('#kicker').textContent = cfg.kicker;
+  if (paletteStrip) paletteStrip.hidden = !cfg.showPalette;
+  if (hashtagEl) {
+    hashtagEl.textContent = cfg.hashtag;
+    hashtagEl.hidden = !cfg.hashtag;
+  }
+}
+
+applyVisualTheme(savedRsvp === 'Yes' || savedRsvp === 'No' ? lockedCfg : acceptanceCfg);
 
 const card = document.querySelector('#stationery-card');
 const form = document.querySelector('#rsvp-form');
@@ -159,6 +231,7 @@ function formatRecordedAt(iso) {
 let cachedPdfUrl = '';
 
 function showConfirmedState({ rsvp, attending, responseAt, fresh = false, blobUrl = '' }) {
+  applyVisualTheme(lockedCfg);
   const accepted = rsvp === 'Yes';
   const confirmedNames = accepted ? (attending.length > 0 ? attending : guestNames) : [];
   const confirmedSet = new Set(confirmedNames);
@@ -172,10 +245,10 @@ function showConfirmedState({ rsvp, attending, responseAt, fresh = false, blobUr
   download.hidden = true;
   confirmedView.hidden = false;
 
-  confirmedRibbon.textContent = fresh ? 'RSVP Confirmed' : 'RSVP Already Confirmed';
+  confirmedRibbon.textContent = fresh ? 'RSVP Confirmed' : lockedCfg.ribbonText;
   confirmedTitle.textContent = fresh
     ? (accepted ? 'We Look Forward to Celebrating With You' : 'Thank You for Letting Us Know')
-    : 'Your RSVP Has Already Been Confirmed';
+    : lockedCfg.headingText;
 
   confirmedStatusPill.className = `confirmed-status-pill ${accepted ? 'accepted' : 'declined'}`;
   confirmedStatusPill.textContent = accepted
@@ -224,11 +297,12 @@ function showConfirmedState({ rsvp, attending, responseAt, fresh = false, blobUr
 
   if (blobUrl) cachedPdfUrl = blobUrl;
   confirmedDownloadBtn.hidden = !accepted;
+  confirmedDownloadBtn.textContent = lockedCfg.downloadLabel;
   confirmedFootnote.textContent = fresh
     ? (accepted
       ? 'Your attendance is now recorded in our wedding ledger. Keep your 2-page formal invitation for venue directions.'
       : 'Your response has been saved in our wedding ledger. You will be dearly missed.')
-    : 'Your response has already been confirmed and locked. Should you need any adjustment, kindly reach out to Bill & Lara directly.';
+    : lockedCfg.footnoteText;
 }
 
 confirmedDownloadBtn.addEventListener('click', async () => {
@@ -263,7 +337,7 @@ confirmedDownloadBtn.addEventListener('click', async () => {
     errorEl.hidden = false;
   } finally {
     confirmedDownloadBtn.disabled = false;
-    confirmedDownloadBtn.textContent = 'Download Formal Invitation & Venue QR (PDF)';
+    confirmedDownloadBtn.textContent = lockedCfg.downloadLabel;
   }
 });
 
@@ -285,6 +359,9 @@ if (/^[A-Za-z0-9_-]{43}$/.test(token) && /^\d{13}\.[a-f0-9]{64}$/.test(proof)) {
     });
   } else {
     form.hidden = note.hidden = false;
+    btnAccept.textContent = acceptanceCfg.acceptLabel;
+    btnReject.textContent = acceptanceCfg.rejectLabel;
+    note.textContent = acceptanceCfg.noteText;
     const isMulti = guestNames.length > 1;
     partyLabel.textContent = isMulti ? `Select who will attend (${guestNames.length} invited)` : 'Invited Guest';
     partyHelp.textContent = isMulti
@@ -308,17 +385,17 @@ if (/^[A-Za-z0-9_-]{43}$/.test(token) && /^\d{13}\.[a-f0-9]{64}$/.test(proof)) {
     });
 
     if (choiceHint === 'Yes') {
-      message.textContent = isMulti
+      message.textContent = acceptanceCfg.introText || (isMulti
         ? 'Confirm which guest(s) will attend below, then tap Accept.'
-        : 'Tap Accept below to confirm and download your formal invitation.';
+        : 'Tap Accept below to confirm and download your formal invitation.');
       btnAccept.classList.add('suggested');
     } else if (choiceHint === 'No') {
       message.textContent = 'Tap Reject below to confirm that you cannot attend.';
       btnReject.classList.add('suggested');
     } else {
-      message.textContent = isMulti
+      message.textContent = acceptanceCfg.introText || (isMulti
         ? 'Select who will attend from your party, then tap Accept or Reject.'
-        : 'Please confirm your attendance below.';
+        : 'Please confirm your attendance below.');
     }
   }
 }
@@ -407,8 +484,8 @@ form.addEventListener('submit', async event => {
   } catch {
     errorEl.textContent = 'We couldn’t verify your response. Please reopen your invitation PDF and try again.';
     errorEl.hidden = false;
-    btnAccept.textContent = 'Accept';
-    btnReject.textContent = 'Reject';
+    btnAccept.textContent = acceptanceCfg.acceptLabel;
+    btnReject.textContent = acceptanceCfg.rejectLabel;
     inputs.forEach(el => { el.disabled = false; });
   }
 });
