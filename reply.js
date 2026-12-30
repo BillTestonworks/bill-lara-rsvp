@@ -66,9 +66,9 @@ function buildSectionConfigs(rsvpPageObj) {
       introText: pickStr(rawAcc.introText, ''),
       acceptLabel: pickStr(rawAcc.acceptLabel, 'Accept'),
       rejectLabel: pickStr(rawAcc.rejectLabel, 'Reject'),
-      noteText: pickStr(rawAcc.noteText, 'Accepting updates our wedding guest list and downloads your 2-page formal invitation with the venue map QR code.'),
-      showPalette: rawAcc.showPalette !== false,
-      hashtag: typeof rawAcc.hashtag === 'string' ? rawAcc.hashtag.trim() : '#ALaraLoveThatFitsTheBill',
+      noteText: pickStr(rawAcc.noteText, 'Accepting updates our wedding guest list and downloads your formal invitation with the venue map QR code.'),
+      showPalette: rawAcc.showPalette === true,
+      hashtag: typeof rawAcc.hashtag === 'string' ? rawAcc.hashtag.trim() : '',
       cutouts: Array.isArray(rawAcc.cutouts) ? rawAcc.cutouts : [],
       textBoxes: Array.isArray(rawAcc.textBoxes) ? rawAcc.textBoxes : [],
       textBlocks: rawAcc.textBlocks && typeof rawAcc.textBlocks === 'object' ? rawAcc.textBlocks : {}
@@ -83,7 +83,7 @@ function buildSectionConfigs(rsvpPageObj) {
       titleFont: pickFont(rawLock.titleFont, baseTheme.titleFont),
       bodyFont: pickFont(rawLock.bodyFont, baseTheme.bodyFont),
       frame: pickStr(rawLock.frame, baseTheme.frame),
-      crest: pickStr(rawLock.crest, 'cameo'),
+      crest: pickStr(rawLock.crest, baseTheme.crest),
       divider: pickStr(rawLock.divider, baseTheme.divider),
       cardMaxWidth: Number.isFinite(Number(rawLock.cardMaxWidth)) ? Math.min(680, Math.max(380, Number(rawLock.cardMaxWidth))) : 530,
       paddingY: Number.isFinite(Number(rawLock.paddingY)) ? Math.min(72, Math.max(20, Number(rawLock.paddingY))) : 42,
@@ -93,8 +93,8 @@ function buildSectionConfigs(rsvpPageObj) {
       headingText: pickStr(rawLock.headingText, 'Your RSVP Has Already Been Confirmed'),
       downloadLabel: pickStr(rawLock.downloadLabel, 'Download Formal Invitation & Venue QR (PDF)'),
       footnoteText: pickStr(rawLock.footnoteText, 'Your response has already been confirmed and locked. Should you need any adjustment, kindly reach out to Bill & Lara directly.'),
-      showPalette: rawLock.showPalette !== false,
-      hashtag: typeof rawLock.hashtag === 'string' ? rawLock.hashtag.trim() : '#ALaraLoveThatFitsTheBill',
+      showPalette: rawLock.showPalette === true,
+      hashtag: typeof rawLock.hashtag === 'string' ? rawLock.hashtag.trim() : '',
       cutouts: Array.isArray(rawLock.cutouts) ? rawLock.cutouts : [],
       textBoxes: Array.isArray(rawLock.textBoxes) ? rawLock.textBoxes : [],
       textBlocks: rawLock.textBlocks && typeof rawLock.textBlocks === 'object' ? rawLock.textBlocks : {}
@@ -110,21 +110,25 @@ function isDarkHex(hex) {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b < 0.35;
 }
 
-function renderCornerSvg(frame, accent) {
+function renderCornerSvg(frame, accent, ink = '#1c2d37') {
   if (frame === 'none') return '';
-  let inner = `<path d="M6 82C10 38 38 10 82 6" fill="none" stroke="${accent}" stroke-width="2.2"/><path d="M16 60C4 46 10 28 26 30C24 46 20 54 16 60ZM34 36C28 18 42 6 56 14C50 28 42 34 34 36ZM60 18C62 2 78 0 84 10C74 18 66 20 60 18Z" fill="${accent}" opacity=".82"/><circle cx="24" cy="24" r="3" fill="${accent}"/>`;
+  const h = 1180;
   if (frame === 'filigree') {
-    inner = `<path d="M8 62C8 30 30 8 62 8M20 72C20 38 38 20 72 20" fill="none" stroke="${accent}" stroke-width="2"/><path d="M30 52C20 44 24 28 38 30C48 32 46 46 36 46" fill="none" stroke="${accent}" stroke-width="1.6"/><circle cx="16" cy="16" r="3.5" fill="${accent}"/>`;
-  } else if (frame === 'art-deco') {
-    inner = `<path d="M6 6H74V22H22V74H6Z" fill="none" stroke="${accent}" stroke-width="2.2"/><path d="M6 6L58 26M6 6L44 44M6 6L26 58" stroke="${accent}" stroke-width="1.4"/>`;
-  } else if (frame === 'editorial' || frame === 'grid') {
-    inner = `<path d="M10 42V10H42" fill="none" stroke="${accent}" stroke-width="2.2"/><circle cx="18" cy="18" r="2.8" fill="${accent}"/>`;
-  } else if (frame === 'scalloped') {
-    inner = `<path d="M10 66Q10 10 66 10" fill="none" stroke="${accent}" stroke-width="2"/><circle cx="16" cy="16" r="4.5" fill="${accent}"/><circle cx="34" cy="12" r="2.5" fill="${accent}" opacity=".7"/><circle cx="12" cy="34" r="2.5" fill="${accent}" opacity=".7"/>`;
+    const corner = (cx, cy, sx, sy) => `<g transform="translate(${cx},${cy}) scale(${sx},${sy})"><path d="M0 54C0 22 22 0 54 0M12 64C12 30 30 12 64 12" fill="none" stroke="${accent}" stroke-width="2.2"/><path d="M22 44C12 36 16 20 30 22C40 24 38 38 28 38" fill="none" stroke="${accent}" stroke-width="1.6"/><circle cx="8" cy="8" r="4" fill="${accent}"/></g>`;
+    return `<svg class="full-page1-frame" viewBox="0 0 900 ${h}" preserveAspectRatio="none"><rect x="26" y="26" width="848" height="${h - 52}" fill="none" stroke="${accent}" stroke-width="3.2"/><rect x="36" y="36" width="828" height="${h - 72}" fill="none" stroke="${accent}" stroke-width="1.1"/><path d="M78 48H822A28 28 0 0 0 850 76V${h - 76}A28 28 0 0 0 822 ${h - 48}H78A28 28 0 0 0 50 ${h - 76}V76A28 28 0 0 0 78 48Z" fill="none" stroke="${accent}" stroke-width="1.8"/>${corner(42, 42, 1, 1)}${corner(858, 42, -1, 1)}${corner(42, h - 42, 1, -1)}${corner(858, h - 42, -1, -1)}</svg>`;
   }
-  return ['tl', 'tr', 'bl', 'br']
-    .map(pos => `<svg class="corner ${pos}" viewBox="0 0 88 88">${inner}</svg>`)
-    .join('');
+  if (frame === 'botanical') {
+    const vine = (cx, cy, sx, sy) => `<g transform="translate(${cx},${cy}) scale(${sx},${sy})"><path d="M0 78C4 34 34 4 78 0" fill="none" stroke="${accent}" stroke-width="2.4"/><path d="M10 56C-2 42 4 24 20 26C18 42 14 50 10 56ZM28 32C22 14 36 2 50 10C44 24 36 30 28 32ZM54 14C56 -2 72 -4 78 6C68 14 60 16 54 14Z" fill="${accent}" opacity=".82"/><circle cx="18" cy="18" r="3.5" fill="${accent}"/></g>`;
+    return `<svg class="full-page1-frame" viewBox="0 0 900 ${h}" preserveAspectRatio="none"><rect x="28" y="28" width="844" height="${h - 56}" rx="18" fill="none" stroke="${accent}" stroke-width="2.8"/><rect x="42" y="42" width="816" height="${h - 84}" rx="12" fill="none" stroke="${accent}" stroke-width="1.2"/><rect x="52" y="52" width="796" height="${h - 104}" rx="8" fill="none" stroke="${accent}" stroke-width="0.9" stroke-dasharray="3 5"/>${vine(34, 34, 1, 1)}${vine(866, 34, -1, 1)}${vine(34, h - 34, 1, -1)}${vine(866, h - 34, -1, -1)}</svg>`;
+  }
+  if (frame === 'art-deco') {
+    const fan = (cx, cy, sx, sy) => `<g transform="translate(${cx},${cy}) scale(${sx},${sy})"><path d="M0 0H72V18H18V72H0Z" fill="none" stroke="${accent}" stroke-width="2.4"/><path d="M0 0L54 22M0 0L40 40M0 0L22 54" stroke="${accent}" stroke-width="1.4"/></g>`;
+    return `<svg class="full-page1-frame" viewBox="0 0 900 ${h}" preserveAspectRatio="none"><rect x="26" y="26" width="848" height="${h - 52}" fill="none" stroke="${accent}" stroke-width="3.2"/><rect x="38" y="38" width="824" height="${h - 76}" fill="none" stroke="${accent}" stroke-width="1.4"/>${fan(26, 26, 1, 1)}${fan(874, 26, -1, 1)}${fan(26, h - 26, 1, -1)}${fan(874, h - 26, -1, -1)}</svg>`;
+  }
+  if (frame === 'scalloped') {
+    return `<svg class="full-page1-frame" viewBox="0 0 900 ${h}" preserveAspectRatio="none"><rect x="26" y="26" width="848" height="${h - 52}" rx="24" fill="none" stroke="${accent}" stroke-width="2.8"/><rect x="44" y="44" width="812" height="${h - 88}" rx="18" fill="none" stroke="${accent}" stroke-width="1.4" stroke-dasharray="10 6"/></svg>`;
+  }
+  return `<svg class="full-page1-frame" viewBox="0 0 900 ${h}" preserveAspectRatio="none"><rect x="28" y="28" width="844" height="${h - 56}" fill="none" stroke="${accent}" stroke-width="2.4"/><rect x="38" y="38" width="824" height="${h - 76}" fill="none" stroke="${ink}" stroke-width="0.9" opacity=".35"/></svg>`;
 }
 
 function renderCrestSvg(crest, paper, ink, accent) {
@@ -133,7 +137,13 @@ function renderCrestSvg(crest, paper, ink, accent) {
     return `<svg class="crest" viewBox="0 0 80 80"><circle cx="40" cy="40" r="24" fill="none" stroke="${accent}" stroke-width="1.4" opacity=".8"/><circle cx="40" cy="40" r="18" fill="none" stroke="${accent}" stroke-width="1" stroke-dasharray="3 4"/><path d="M40 18L44 36L62 40L44 44L40 62L36 44L18 40L36 36Z" fill="${accent}"/><circle cx="10" cy="40" r="2.8" fill="${accent}"/><circle cx="70" cy="40" r="2.8" fill="${accent}"/></svg>`;
   }
   if (crest === 'wax-seal') {
-    return `<svg class="crest" viewBox="0 0 80 80"><circle cx="40" cy="40" r="26" fill="${accent}" opacity=".92"/><circle cx="40" cy="40" r="19" fill="none" stroke="${paper}" stroke-width="1.6"/><path d="M40 30L43 37L50 40L43 43L40 50L37 43L30 40L37 37Z" fill="${paper}"/></svg>`;
+    const lobes = Array.from({ length: 16 }, (_, i) => {
+      const a1 = (i * Math.PI * 2) / 16;
+      const a2 = ((i + 0.5) * Math.PI * 2) / 16;
+      const a3 = ((i + 1) * Math.PI * 2) / 16;
+      return `${i === 0 ? `M${(40 + Math.cos(a1) * 26).toFixed(1)} ${(40 + Math.sin(a1) * 26).toFixed(1)}` : ''}Q${(40 + Math.cos(a2) * 31).toFixed(1)} ${(40 + Math.sin(a2) * 31).toFixed(1)} ${(40 + Math.cos(a3) * 26).toFixed(1)} ${(40 + Math.sin(a3) * 26).toFixed(1)}`;
+    }).join('') + 'Z';
+    return `<svg class="crest" viewBox="0 0 80 80"><path d="${lobes}" fill="${accent}" opacity=".92"/><circle cx="40" cy="40" r="20" fill="none" stroke="${paper}" stroke-width="1.6"/><circle cx="40" cy="40" r="15" fill="none" stroke="${paper}" stroke-width=".9" stroke-dasharray="2 3"/><path d="M40 30L43 37L50 40L43 43L40 50L37 43L30 40L37 37Z" fill="${paper}"/></svg>`;
   }
   if (crest === 'wreath') {
     return `<svg class="crest" viewBox="0 0 96 64"><path d="M8 42C22 18 38 16 48 44M88 42C74 18 58 16 48 44" fill="none" stroke="${accent}" stroke-width="2"/><circle cx="48" cy="28" r="5" fill="${accent}"/><circle cx="32" cy="30" r="3.5" fill="${accent}" opacity=".75"/><circle cx="64" cy="30" r="3.5" fill="${accent}" opacity=".75"/></svg>`;
@@ -299,7 +309,7 @@ function applyVisualTheme(cfg) {
   rootStyle.setProperty('--btn-radius', `${cfg.buttonRadius ?? 10}px`);
 
   document.querySelector('#stationery-card').dataset.frame = cfg.frame;
-  document.querySelector('#frame-corners').innerHTML = renderCornerSvg(cfg.frame, cfg.accent);
+  document.querySelector('#frame-corners').innerHTML = renderCornerSvg(cfg.frame, cfg.accent, cfg.ink);
   document.querySelector('#crest-slot').innerHTML = renderCrestSvg(cfg.crest, cfg.paper, cfg.ink, cfg.accent);
   document.querySelector('#divider-slot').innerHTML = renderDividerSvg(cfg.divider, cfg.accent);
   document.querySelector('#kicker').textContent = cfg.kicker;

@@ -388,3 +388,27 @@ button:disabled{cursor:wait;opacity:.65}
   .actions{grid-template-columns:1fr}
   .ledger-row{grid-template-columns:1fr;gap:3px}
 }
+
+/* Full-card Page 1 matching vector frame */
+.stationery-card{
+  border:none;
+  border-radius:4px;
+}
+.stationery-card::before,
+.stationery-card::after{
+  display:none;
+}
+#frame-corners{
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  z-index:1;
+}
+.full-page1-frame{
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  display:block;
+  pointer-events:none;
+}
