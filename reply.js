@@ -389,7 +389,7 @@ function showConfirmedState({ rsvp, attending, responseAt, fresh = false, blobUr
 
   confirmedStatusText.textContent = accepted
     ? `Joyfully Accepts (${confirmedNames.length} guest${confirmedNames.length === 1 ? '' : 's'} attending)`
-    : `Regretfully Declines (0 of ${Math.max(1, guestNames.length)} attending)`;
+    : 'Regretfully Declined';
 
   confirmedGuestsList.innerHTML = '';
   if (accepted) {
