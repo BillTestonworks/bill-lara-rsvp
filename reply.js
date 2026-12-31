@@ -229,6 +229,7 @@ function applyBlockOverrides(cfg) {
     note: document.querySelector('#note'),
     ribbon: document.querySelector('#confirmed-ribbon'),
     heading: document.querySelector('#confirmed-title'),
+    status: document.querySelector('#confirmed-status-pill'),
     footnote: document.querySelector('#confirmed-footnote'),
     hashtag: hashtagEl
   };
