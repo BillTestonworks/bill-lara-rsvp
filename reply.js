@@ -47,6 +47,7 @@ const pickStr = (v, fb) => (typeof v === 'string' && v.trim() ? v.trim() : fb);
 function buildSectionConfigs(rsvpPageObj) {
   const rawAcc = rsvpPageObj?.acceptance && typeof rsvpPageObj.acceptance === 'object' ? rsvpPageObj.acceptance : {};
   const rawLock = rsvpPageObj?.locked && typeof rsvpPageObj.locked === 'object' ? rsvpPageObj.locked : {};
+  const rawDec = rsvpPageObj?.declined && typeof rsvpPageObj.declined === 'object' ? rsvpPageObj.declined : {};
   return {
     acceptance: {
       paper: pickHex(rawAcc.paper, baseTheme.paper),
@@ -98,12 +99,39 @@ function buildSectionConfigs(rsvpPageObj) {
       cutouts: Array.isArray(rawLock.cutouts) ? rawLock.cutouts : [],
       textBoxes: Array.isArray(rawLock.textBoxes) ? rawLock.textBoxes : [],
       textBlocks: rawLock.textBlocks && typeof rawLock.textBlocks === 'object' ? rawLock.textBlocks : {}
+    },
+    declined: {
+      paper: pickHex(rawDec.paper, pickHex(rawLock.paper, baseTheme.paper)),
+      ink: pickHex(rawDec.ink, pickHex(rawLock.ink, baseTheme.ink)),
+      accent: pickHex(rawDec.accent, pickHex(rawLock.accent, baseTheme.accent)),
+      declinedBadgeColor: pickHex(rawDec.declinedBadgeColor, pickHex(rawLock.declinedBadgeColor, '#803342')),
+      titleFont: pickFont(rawDec.titleFont, pickFont(rawLock.titleFont, baseTheme.titleFont)),
+      bodyFont: pickFont(rawDec.bodyFont, pickFont(rawLock.bodyFont, baseTheme.bodyFont)),
+      frame: pickStr(rawDec.frame, pickStr(rawLock.frame, baseTheme.frame)),
+      crest: pickStr(rawDec.crest, pickStr(rawLock.crest, baseTheme.crest)),
+      divider: pickStr(rawDec.divider, pickStr(rawLock.divider, baseTheme.divider)),
+      cardMaxWidth: Number.isFinite(Number(rawDec.cardMaxWidth)) ? Math.min(680, Math.max(380, Number(rawDec.cardMaxWidth))) : 530,
+      paddingY: Number.isFinite(Number(rawDec.paddingY)) ? Math.min(72, Math.max(20, Number(rawDec.paddingY))) : 42,
+      buttonRadius: Number.isFinite(Number(rawDec.buttonRadius)) ? Math.min(30, Math.max(0, Number(rawDec.buttonRadius))) : 10,
+      kicker: pickStr(rawDec.kicker, pickStr(rawLock.kicker, baseTheme.kicker)),
+      ribbonText: pickStr(rawDec.ribbonText, 'RSVP Recorded'),
+      headingText: pickStr(rawDec.headingText, 'Thank You for Letting Us Know'),
+      statusLabel: pickStr(rawDec.statusLabel, 'Regretfully Declined'),
+      messageText: typeof rawDec.messageText === 'string' && rawDec.messageText.trim()
+        ? rawDec.messageText.trim()
+        : 'We will miss celebrating with you, and we are so grateful you took a moment to send your warm wishes.',
+      footnoteText: pickStr(rawDec.footnoteText, 'Your response has been recorded and locked. Should your plans change, kindly reach out to Bill & Lara directly.'),
+      showPalette: rawDec.showPalette === true,
+      hashtag: typeof rawDec.hashtag === 'string' ? rawDec.hashtag.trim() : '',
+      cutouts: Array.isArray(rawDec.cutouts) ? rawDec.cutouts : (Array.isArray(rawLock.cutouts) ? rawLock.cutouts : []),
+      textBoxes: Array.isArray(rawDec.textBoxes) ? rawDec.textBoxes : [],
+      textBlocks: rawDec.textBlocks && typeof rawDec.textBlocks === 'object' ? rawDec.textBlocks : {}
     }
   };
 }
 
-let { acceptance: acceptanceCfg, locked: lockedCfg } = buildSectionConfigs(rawRsvpPage);
-let currentMode = savedRsvp === 'Yes' || savedRsvp === 'No' ? 'locked' : 'acceptance';
+let { acceptance: acceptanceCfg, locked: lockedCfg, declined: declinedCfg } = buildSectionConfigs(rawRsvpPage);
+let currentMode = savedRsvp === 'No' ? 'declined' : savedRsvp === 'Yes' ? 'locked' : 'acceptance';
 
 function isDarkHex(hex) {
   const [r, g, b] = hex.slice(1).match(/../g).map(v => parseInt(v, 16) / 255);
@@ -322,7 +350,7 @@ function applyVisualTheme(cfg) {
   renderCustomOverlays(cfg);
 }
 
-applyVisualTheme(currentMode === 'locked' ? lockedCfg : acceptanceCfg);
+applyVisualTheme(currentMode === 'declined' ? declinedCfg : currentMode === 'locked' ? lockedCfg : acceptanceCfg);
 
 const card = document.querySelector('#stationery-card');
 const form = document.querySelector('#rsvp-form');
@@ -341,6 +369,7 @@ const confirmedView = document.querySelector('#confirmed-view');
 const confirmedRibbon = document.querySelector('#confirmed-ribbon');
 const confirmedTitle = document.querySelector('#confirmed-title');
 const confirmedStatusPill = document.querySelector('#confirmed-status-pill');
+const confirmedMessage = document.querySelector('#confirmed-message');
 const confirmedStatusText = document.querySelector('#confirmed-status-text');
 const confirmedGuestsList = document.querySelector('#confirmed-guests-list');
 const confirmedDeclinedRow = document.querySelector('#confirmed-declined-row');
@@ -372,9 +401,10 @@ function formatRecordedAt(iso) {
 let cachedPdfUrl = '';
 
 function showConfirmedState({ rsvp, attending, responseAt, fresh = false, blobUrl = '' }) {
-  currentMode = 'locked';
-  applyVisualTheme(lockedCfg);
   const accepted = rsvp === 'Yes';
+  const activeCfg = accepted ? lockedCfg : declinedCfg;
+  currentMode = accepted ? 'locked' : 'declined';
+  applyVisualTheme(activeCfg);
   const confirmedNames = accepted ? (attending.length > 0 ? attending : guestNames) : [];
   const confirmedSet = new Set(confirmedNames);
   const notAttending = accepted ? guestNames.filter(n => !confirmedSet.has(n)) : [];
@@ -387,19 +417,29 @@ function showConfirmedState({ rsvp, attending, responseAt, fresh = false, blobUr
   download.hidden = true;
   confirmedView.hidden = false;
 
-  confirmedRibbon.textContent = fresh ? 'RSVP Confirmed' : lockedCfg.ribbonText;
+  const declinedStatus = declinedCfg.statusLabel || 'Regretfully Declined';
+  confirmedRibbon.textContent = fresh ? (accepted ? 'RSVP Confirmed' : declinedCfg.ribbonText) : activeCfg.ribbonText;
   confirmedTitle.textContent = fresh
-    ? (accepted ? 'We Look Forward to Celebrating With You' : 'Thank You for Letting Us Know')
-    : lockedCfg.headingText;
+    ? (accepted ? 'We Look Forward to Celebrating With You' : declinedCfg.headingText)
+    : activeCfg.headingText;
 
   confirmedStatusPill.className = `confirmed-status-pill ${accepted ? 'accepted' : 'declined'}`;
   confirmedStatusPill.textContent = accepted
     ? `✓ Accepted · ${confirmedNames.length} of ${Math.max(1, guestNames.length)} Attending`
-    : '✕ Declined · Unable to Attend';
+    : `✕ ${declinedStatus}`;
+
+  if (confirmedMessage) {
+    if (!accepted && declinedCfg.messageText) {
+      confirmedMessage.textContent = declinedCfg.messageText;
+      confirmedMessage.hidden = false;
+    } else {
+      confirmedMessage.hidden = true;
+    }
+  }
 
   confirmedStatusText.textContent = accepted
     ? `Joyfully Accepts (${confirmedNames.length} guest${confirmedNames.length === 1 ? '' : 's'} attending)`
-    : 'Regretfully Declined';
+    : declinedStatus;
 
   confirmedGuestsList.innerHTML = '';
   if (accepted) {
@@ -442,9 +482,9 @@ function showConfirmedState({ rsvp, attending, responseAt, fresh = false, blobUr
   confirmedDownloadBtn.textContent = lockedCfg.downloadLabel;
   confirmedFootnote.textContent = fresh
     ? (accepted
-      ? 'Your attendance is now recorded in our wedding ledger. Keep your 2-page formal invitation for venue directions.'
-      : 'Your response has been saved in our wedding ledger. You will be dearly missed.')
-    : lockedCfg.footnoteText;
+      ? 'Your attendance is now recorded in our wedding ledger. Keep your formal invitation for venue directions.'
+      : declinedCfg.footnoteText)
+    : activeCfg.footnoteText;
 }
 
 confirmedDownloadBtn.addEventListener('click', async () => {
@@ -506,7 +546,8 @@ if (/^[A-Za-z0-9_-]{43}$/.test(token) && /^\d{13}\.[a-f0-9]{64}$/.test(proof)) {
         const next = buildSectionConfigs(data.rsvpPage);
         acceptanceCfg = next.acceptance;
         lockedCfg = next.locked;
-        applyVisualTheme(currentMode === 'locked' ? lockedCfg : acceptanceCfg);
+        declinedCfg = next.declined;
+        applyVisualTheme(currentMode === 'declined' ? declinedCfg : currentMode === 'locked' ? lockedCfg : acceptanceCfg);
       }
     })
     .catch(() => {});

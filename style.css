@@ -412,3 +412,10 @@ button:disabled{cursor:wait;opacity:.65}
   display:block;
   pointer-events:none;
 }
+
+.confirmed-message{
+  margin:0 0 14px;
+  font-size:1.02rem;
+  line-height:1.55;
+  color:var(--ink);
+}
