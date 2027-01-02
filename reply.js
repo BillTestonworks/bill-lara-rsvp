@@ -373,7 +373,7 @@ function applyVisualTheme(cfg) {
   if (headingNode) {
     const resolvedTitle = cfg.titleText || titleParam;
     headingNode.textContent = resolvedTitle;
-    document.title = `${resolvedTitle} — Wedding RSVP`;
+    document.title = `${resolvedTitle.replace(/\s*\n\s*/g, ' ')} — Wedding RSVP`;
   }
   const metaNode = document.querySelector('#meta');
   if (metaNode) {

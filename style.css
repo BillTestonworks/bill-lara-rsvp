@@ -122,9 +122,10 @@ body{
   margin:0 0 6px;
 }
 h1{
-  font:400 var(--title-size)/1.14 var(--title-font);
+  font:400 var(--title-size)/1.18 var(--title-font);
   color:var(--ink);
   margin:0 0 4px;
+  white-space:pre-line;
 }
 .divider{
   display:block;
@@ -137,6 +138,7 @@ h1{
   font:600 1.06rem/1.4 var(--body-font);
   letter-spacing:.03em;
   color:var(--ink);
+  white-space:pre-line;
 }
 #message{
   margin:8px auto 18px;
@@ -144,6 +146,7 @@ h1{
   font-size:1.12rem;
   color:var(--ink);
   opacity:.9;
+  white-space:pre-line;
 }
 .error-banner{
   margin:12px 0;
