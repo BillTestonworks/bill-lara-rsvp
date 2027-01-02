@@ -429,6 +429,20 @@ const confirmedFootnote = document.querySelector('#confirmed-footnote');
 
 const API_BASE = 'https://zsxwuklwvmtihxfzyfjr.supabase.co/functions/v1/wedding-rsvp/i/';
 
+function timeoutSignal(ms) {
+  try {
+    if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') {
+      return AbortSignal.timeout(ms);
+    }
+    if (typeof AbortController !== 'undefined') {
+      const ctrl = new AbortController();
+      setTimeout(() => ctrl.abort(), ms);
+      return ctrl.signal;
+    }
+  } catch {}
+  return undefined;
+}
+
 function formatRecordedAt(iso) {
   if (!iso) return '';
   try {
@@ -559,7 +573,7 @@ confirmedDownloadBtn.addEventListener('click', async () => {
       referrerPolicy: 'no-referrer',
       credentials: 'omit',
       redirect: 'error',
-      signal: AbortSignal.timeout(30000)
+      signal: timeoutSignal(30000)
     });
     if (!res.ok) throw Error();
     const file = await res.blob();
@@ -579,13 +593,9 @@ confirmedDownloadBtn.addEventListener('click', async () => {
 });
 
 if (/^[A-Za-z0-9_-]{43}$/.test(token) && /^\d{13}\.[a-f0-9]{64}$/.test(proof)) {
-  history.replaceState(null, '', location.pathname);
-  heading.textContent = titleParam;
-  document.title = `${titleParam} — Wedding RSVP`;
-  if (metaParam) {
-    metaEl.textContent = metaParam;
-    metaEl.hidden = false;
-  }
+  try { history.replaceState(null, '', location.pathname); } catch {}
+  const initialCfg = currentMode === 'declined' ? declinedCfg : currentMode === 'locked' ? lockedCfg : acceptanceCfg;
+  applyVisualTheme(initialCfg);
 
   // Hydrate full custom design (including placed PNG cutouts, custom textboxes & block overrides)
   fetch(`${API_BASE}${token}/design?proof=${encodeURIComponent(proof)}`, {
@@ -593,7 +603,7 @@ if (/^[A-Za-z0-9_-]{43}$/.test(token) && /^\d{13}\.[a-f0-9]{64}$/.test(proof)) {
     referrerPolicy: 'no-referrer',
     credentials: 'omit',
     redirect: 'error',
-    signal: AbortSignal.timeout(15000)
+    signal: timeoutSignal(15000)
   })
     .then(r => (r.ok ? r.json() : null))
     .then(data => {
@@ -713,7 +723,7 @@ form.addEventListener('submit', async event => {
       referrerPolicy: 'no-referrer',
       credentials: 'omit',
       redirect: 'error',
-      signal: AbortSignal.timeout(30000)
+      signal: timeoutSignal(30000)
     });
     if (response.status === 409) {
       const conflict = await response.json().catch(() => null);
