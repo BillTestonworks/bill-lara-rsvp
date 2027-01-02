@@ -181,25 +181,26 @@ function isDarkHex(hex) {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b < 0.35;
 }
 
-function renderCornerSvg(frame, accent, ink = '#1c2d37') {
+function renderCornerSvg(frame, accent, ink = '#1c2d37', rawW = 530, rawH = 740) {
   if (frame === 'none') return '';
-  const h = 1180;
+  const w = Math.max(240, Math.round(Number(rawW) || 530));
+  const h = Math.max(240, Math.round(Number(rawH) || 740));
   if (frame === 'filigree') {
-    const corner = (cx, cy, sx, sy) => `<g transform="translate(${cx},${cy}) scale(${sx},${sy})"><path d="M0 54C0 22 22 0 54 0M12 64C12 30 30 12 64 12" fill="none" stroke="${accent}" stroke-width="2.2"/><path d="M22 44C12 36 16 20 30 22C40 24 38 38 28 38" fill="none" stroke="${accent}" stroke-width="1.6"/><circle cx="8" cy="8" r="4" fill="${accent}"/></g>`;
-    return `<svg class="full-page1-frame" viewBox="0 0 900 ${h}" preserveAspectRatio="none"><rect x="26" y="26" width="848" height="${h - 52}" fill="none" stroke="${accent}" stroke-width="3.2"/><rect x="36" y="36" width="828" height="${h - 72}" fill="none" stroke="${accent}" stroke-width="1.1"/><path d="M78 48H822A28 28 0 0 0 850 76V${h - 76}A28 28 0 0 0 822 ${h - 48}H78A28 28 0 0 0 50 ${h - 76}V76A28 28 0 0 0 78 48Z" fill="none" stroke="${accent}" stroke-width="1.8"/>${corner(42, 42, 1, 1)}${corner(858, 42, -1, 1)}${corner(42, h - 42, 1, -1)}${corner(858, h - 42, -1, -1)}</svg>`;
+    const corner = (cx, cy, sx, sy) => `<g transform="translate(${cx},${cy}) scale(${sx},${sy})"><path d="M0 28C0 11 11 0 28 0M6 34C6 16 16 6 34 6" fill="none" stroke="${accent}" stroke-width="1.35"/><path d="M12 23C6 19 8 10 16 11C21 12 20 20 15 20" fill="none" stroke="${accent}" stroke-width="1"/><circle cx="4.5" cy="4.5" r="2.2" fill="${accent}"/></g>`;
+    return `<svg class="full-page1-frame" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none"><rect x="10" y="10" width="${w - 20}" height="${h - 20}" fill="none" stroke="${accent}" stroke-width="2"/><rect x="15" y="15" width="${w - 30}" height="${h - 30}" fill="none" stroke="${accent}" stroke-width="0.8"/><path d="M36 21H${w - 36}A15 15 0 0 0 ${w - 21} 36V${h - 36}A15 15 0 0 0 ${w - 36} ${h - 21}H36A15 15 0 0 0 21 ${h - 36}V36A15 15 0 0 0 36 21Z" fill="none" stroke="${accent}" stroke-width="1.2"/>${corner(18, 18, 1, 1)}${corner(w - 18, 18, -1, 1)}${corner(18, h - 18, 1, -1)}${corner(w - 18, h - 18, -1, -1)}</svg>`;
   }
   if (frame === 'botanical') {
-    const vine = (cx, cy, sx, sy) => `<g transform="translate(${cx},${cy}) scale(${sx},${sy})"><path d="M0 78C4 34 34 4 78 0" fill="none" stroke="${accent}" stroke-width="2.4"/><path d="M10 56C-2 42 4 24 20 26C18 42 14 50 10 56ZM28 32C22 14 36 2 50 10C44 24 36 30 28 32ZM54 14C56 -2 72 -4 78 6C68 14 60 16 54 14Z" fill="${accent}" opacity=".82"/><circle cx="18" cy="18" r="3.5" fill="${accent}"/></g>`;
-    return `<svg class="full-page1-frame" viewBox="0 0 900 ${h}" preserveAspectRatio="none"><rect x="28" y="28" width="844" height="${h - 56}" rx="18" fill="none" stroke="${accent}" stroke-width="2.8"/><rect x="42" y="42" width="816" height="${h - 84}" rx="12" fill="none" stroke="${accent}" stroke-width="1.2"/><rect x="52" y="52" width="796" height="${h - 104}" rx="8" fill="none" stroke="${accent}" stroke-width="0.9" stroke-dasharray="3 5"/>${vine(34, 34, 1, 1)}${vine(866, 34, -1, 1)}${vine(34, h - 34, 1, -1)}${vine(866, h - 34, -1, -1)}</svg>`;
+    const vine = (cx, cy, sx, sy) => `<g transform="translate(${cx},${cy}) scale(${sx},${sy})"><path d="M0 38C2 17 17 2 38 0" fill="none" stroke="${accent}" stroke-width="1.4"/><path d="M5 27C-1 20 2 12 10 13C9 20 7 24 5 27ZM14 16C11 7 18 1 24 5C21 12 18 15 14 16ZM26 7C27 -1 35 -2 38 3C33 7 29 8 26 7Z" fill="${accent}" opacity=".82"/><circle cx="9" cy="9" r="2" fill="${accent}"/></g>`;
+    return `<svg class="full-page1-frame" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none"><rect x="10" y="10" width="${w - 20}" height="${h - 20}" rx="12" fill="none" stroke="${accent}" stroke-width="1.8"/><rect x="17" y="17" width="${w - 34}" height="${h - 34}" rx="8" fill="none" stroke="${accent}" stroke-width="0.9"/><rect x="22" y="22" width="${w - 44}" height="${h - 44}" rx="6" fill="none" stroke="${accent}" stroke-width="0.7" stroke-dasharray="3 4"/>${vine(14, 14, 1, 1)}${vine(w - 14, 14, -1, 1)}${vine(14, h - 14, 1, -1)}${vine(w - 14, h - 14, -1, -1)}</svg>`;
   }
   if (frame === 'art-deco') {
-    const fan = (cx, cy, sx, sy) => `<g transform="translate(${cx},${cy}) scale(${sx},${sy})"><path d="M0 0H72V18H18V72H0Z" fill="none" stroke="${accent}" stroke-width="2.4"/><path d="M0 0L54 22M0 0L40 40M0 0L22 54" stroke="${accent}" stroke-width="1.4"/></g>`;
-    return `<svg class="full-page1-frame" viewBox="0 0 900 ${h}" preserveAspectRatio="none"><rect x="26" y="26" width="848" height="${h - 52}" fill="none" stroke="${accent}" stroke-width="3.2"/><rect x="38" y="38" width="824" height="${h - 76}" fill="none" stroke="${accent}" stroke-width="1.4"/>${fan(26, 26, 1, 1)}${fan(874, 26, -1, 1)}${fan(26, h - 26, 1, -1)}${fan(874, h - 26, -1, -1)}</svg>`;
+    const fan = (cx, cy, sx, sy) => `<g transform="translate(${cx},${cy}) scale(${sx},${sy})"><path d="M0 0H36V10H10V36H0Z" fill="none" stroke="${accent}" stroke-width="1.5"/><path d="M0 0L27 11M0 0L20 20M0 0L11 27" stroke="${accent}" stroke-width="0.95"/></g>`;
+    return `<svg class="full-page1-frame" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none"><rect x="10" y="10" width="${w - 20}" height="${h - 20}" fill="none" stroke="${accent}" stroke-width="2"/><rect x="18" y="18" width="${w - 36}" height="${h - 36}" fill="none" stroke="${accent}" stroke-width="1"/>${fan(10, 10, 1, 1)}${fan(w - 10, 10, -1, 1)}${fan(10, h - 10, 1, -1)}${fan(w - 10, h - 10, -1, -1)}</svg>`;
   }
   if (frame === 'scalloped') {
-    return `<svg class="full-page1-frame" viewBox="0 0 900 ${h}" preserveAspectRatio="none"><rect x="26" y="26" width="848" height="${h - 52}" rx="24" fill="none" stroke="${accent}" stroke-width="2.8"/><rect x="44" y="44" width="812" height="${h - 88}" rx="18" fill="none" stroke="${accent}" stroke-width="1.4" stroke-dasharray="10 6"/></svg>`;
+    return `<svg class="full-page1-frame" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none"><rect x="10" y="10" width="${w - 20}" height="${h - 20}" rx="16" fill="none" stroke="${accent}" stroke-width="1.8"/><rect x="19" y="19" width="${w - 38}" height="${h - 38}" rx="12" fill="none" stroke="${accent}" stroke-width="1" stroke-dasharray="8 5"/></svg>`;
   }
-  return `<svg class="full-page1-frame" viewBox="0 0 900 ${h}" preserveAspectRatio="none"><rect x="28" y="28" width="844" height="${h - 56}" fill="none" stroke="${accent}" stroke-width="2.4"/><rect x="38" y="38" width="824" height="${h - 76}" fill="none" stroke="${ink}" stroke-width="0.9" opacity=".35"/></svg>`;
+  return `<svg class="full-page1-frame" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none"><rect x="10" y="10" width="${w - 20}" height="${h - 20}" fill="none" stroke="${accent}" stroke-width="1.6"/><rect x="18" y="18" width="${w - 36}" height="${h - 36}" fill="none" stroke="${ink}" stroke-width="0.8" opacity=".35"/></svg>`;
 }
 
 function renderCrestSvg(crest, paper, ink, accent) {
@@ -369,6 +370,23 @@ function renderCustomOverlays(cfg) {
   }
 }
 
+let lastRenderedFrameCfg = null;
+
+function syncFrameGeometry() {
+  if (!lastRenderedFrameCfg) return;
+  const cardEl = document.querySelector('#stationery-card');
+  const frameSlot = document.querySelector('#frame-corners');
+  if (!cardEl || !frameSlot) return;
+  const rect = cardEl.getBoundingClientRect();
+  frameSlot.innerHTML = renderCornerSvg(
+    lastRenderedFrameCfg.frame,
+    lastRenderedFrameCfg.accent,
+    lastRenderedFrameCfg.ink,
+    rect.width || lastRenderedFrameCfg.cardMaxWidth || 530,
+    rect.height || 740
+  );
+}
+
 function applyVisualTheme(cfg) {
   const dark = isDarkHex(cfg.paper);
   rootStyle.setProperty('--paper', cfg.paper);
@@ -390,7 +408,8 @@ function applyVisualTheme(cfg) {
   rootStyle.setProperty('--btn-radius', `${cfg.buttonRadius ?? 10}px`);
 
   document.querySelector('#stationery-card').dataset.frame = cfg.frame;
-  document.querySelector('#frame-corners').innerHTML = renderCornerSvg(cfg.frame, cfg.accent, cfg.ink);
+  lastRenderedFrameCfg = cfg;
+  syncFrameGeometry();
   document.querySelector('#crest-slot').innerHTML = renderCrestSvg(cfg.crest, cfg.paper, cfg.ink, cfg.accent);
   document.querySelector('#divider-slot').innerHTML = renderDividerSvg(cfg.divider, cfg.accent);
   document.querySelector('#kicker').textContent = cfg.kicker;
@@ -420,6 +439,10 @@ function applyVisualTheme(cfg) {
 applyVisualTheme(currentMode === 'declined' ? declinedCfg : currentMode === 'locked' ? lockedCfg : acceptanceCfg);
 
 const card = document.querySelector('#stationery-card');
+if (card && typeof ResizeObserver !== 'undefined') {
+  new ResizeObserver(() => syncFrameGeometry()).observe(card);
+}
+window.addEventListener('resize', syncFrameGeometry);
 const form = document.querySelector('#rsvp-form');
 const heading = document.querySelector('#heading');
 const metaEl = document.querySelector('#meta');
