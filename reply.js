@@ -13,6 +13,7 @@ const proof = params.get('proof') || '';
 const choiceHint = params.get('choice') || '';
 let titleParam = params.get('title') || 'Bill & Lara';
 let metaParam = params.get('meta') || '';
+let formalPageCount = Number.parseInt(params.get('pages') || '', 10) || 0;
 let savedRsvp = params.get('rsvp') || 'Pending';
 let savedResponseAt = params.get('responseAt') || '';
 
@@ -53,6 +54,21 @@ const pickHex = (v, fb) => (HEX_RE.test(v || '') ? v : fb);
 const pickFont = (v, fb) => (SAFE_FONTS.has(v) ? v : fb);
 const pickStr = (v, fb) => (typeof v === 'string' && v.trim() ? v.trim() : fb);
 
+function formatNoteWithPageCount(rawNote, pageCount) {
+  const base = pickStr(
+    rawNote,
+    pageCount > 0
+      ? `Accepting updates our wedding guest list and downloads your ${pageCount}-page formal invitation with the venue map QR code.`
+      : 'Accepting updates our wedding guest list and downloads your formal invitation with the venue map QR code.'
+  );
+  if (pageCount > 0) {
+    return base
+      .replace(/\b\d+-page\b/gi, `${pageCount}-page`)
+      .replace(/\{pages\}/gi, String(pageCount));
+  }
+  return base;
+}
+
 function buildSectionConfigs(rsvpPageObj) {
   const rawAcc = rsvpPageObj?.acceptance && typeof rsvpPageObj.acceptance === 'object' ? rsvpPageObj.acceptance : {};
   const rawLock = rsvpPageObj?.locked && typeof rsvpPageObj.locked === 'object' ? rsvpPageObj.locked : {};
@@ -80,7 +96,7 @@ function buildSectionConfigs(rsvpPageObj) {
       partyHelp: typeof rawAcc.partyHelp === 'string' ? rawAcc.partyHelp.trim() : '',
       acceptLabel: pickStr(rawAcc.acceptLabel, 'Accept'),
       rejectLabel: pickStr(rawAcc.rejectLabel, 'Reject'),
-      noteText: pickStr(rawAcc.noteText, 'Accepting updates our wedding guest list and downloads your formal invitation with the venue map QR code.'),
+      noteText: formatNoteWithPageCount(rawAcc.noteText, formalPageCount),
       showPalette: rawAcc.showPalette === true,
       hashtag: typeof rawAcc.hashtag === 'string' ? rawAcc.hashtag.trim() : '',
       cutouts: Array.isArray(rawAcc.cutouts) ? rawAcc.cutouts : [],
@@ -620,6 +636,7 @@ if (/^[A-Za-z0-9_-]{43}$/.test(token) && /^\d{13}\.[a-f0-9]{64}$/.test(proof)) {
     .then(r => (r.ok ? r.json() : null))
     .then(data => {
       if (!data) return;
+      if (Number.isInteger(data.formalPageCount) && data.formalPageCount > 0) formalPageCount = data.formalPageCount;
       if (typeof data.title === 'string' && data.title.trim()) titleParam = data.title.trim();
       if (typeof data.meta === 'string' && data.meta.trim()) metaParam = data.meta.trim();
       if (data.rsvp === 'Yes' || data.rsvp === 'No' || data.rsvp === 'Pending') {
@@ -717,6 +734,7 @@ if (/^[A-Za-z0-9_-]{43}$/.test(token) && /^\d{13}\.[a-f0-9]{64}$/.test(proof)) {
     .then(r => (r.ok ? r.json() : null))
     .then(data => {
       if (!data) return;
+      if (Number.isInteger(data.formalPageCount) && data.formalPageCount > 0) formalPageCount = data.formalPageCount;
       if (typeof data.title === 'string' && data.title.trim()) titleParam = data.title.trim();
       if (typeof data.meta === 'string' && data.meta.trim()) metaParam = data.meta.trim();
       if (data.rsvpPage && typeof data.rsvpPage === 'object') {
