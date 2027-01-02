@@ -1,11 +1,20 @@
-const params = new URLSearchParams(location.hash.slice(1));
+const SESSION_KEY = 'wedding_rsvp_tab_v1';
+const rawHashStr = location.hash.slice(1);
+let activeHashStr = rawHashStr;
+if (rawHashStr) {
+  try { sessionStorage.setItem(SESSION_KEY, rawHashStr); } catch {}
+} else {
+  try { activeHashStr = sessionStorage.getItem(SESSION_KEY) || ''; } catch {}
+}
+
+const params = new URLSearchParams(activeHashStr);
 const token = params.get('token') || '';
 const proof = params.get('proof') || '';
 const choiceHint = params.get('choice') || '';
-const titleParam = params.get('title') || 'Bill & Lara';
-const metaParam = params.get('meta') || '';
-const savedRsvp = params.get('rsvp') || 'Pending';
-const savedResponseAt = params.get('responseAt') || '';
+let titleParam = params.get('title') || 'Bill & Lara';
+let metaParam = params.get('meta') || '';
+let savedRsvp = params.get('rsvp') || 'Pending';
+let savedResponseAt = params.get('responseAt') || '';
 
 const parseJson = (raw, fallback) => {
   if (!raw) return fallback;
@@ -427,7 +436,8 @@ const confirmedTimeText = document.querySelector('#confirmed-time-text');
 const confirmedDownloadBtn = document.querySelector('#confirmed-download-btn');
 const confirmedFootnote = document.querySelector('#confirmed-footnote');
 
-const API_BASE = 'https://zsxwuklwvmtihxfzyfjr.supabase.co/functions/v1/wedding-rsvp/i/';
+const API_ROOT = 'https://zsxwuklwvmtihxfzyfjr.supabase.co/functions/v1/wedding-rsvp/';
+const API_BASE = API_ROOT + 'i/';
 
 function timeoutSignal(ms) {
   try {
@@ -598,8 +608,10 @@ if (/^[A-Za-z0-9_-]{43}$/.test(token) && /^\d{13}\.[a-f0-9]{64}$/.test(proof)) {
   applyVisualTheme(initialCfg);
 
   // Hydrate full custom design (including placed PNG cutouts, custom textboxes & block overrides)
-  fetch(`${API_BASE}${token}/design?proof=${encodeURIComponent(proof)}`, {
+  // Always bypass browser HTTP cache so every UI Save Changes appears immediately on load or refresh!
+  fetch(`${API_BASE}${token}/design?proof=${encodeURIComponent(proof)}&_t=${Date.now()}`, {
     method: 'GET',
+    cache: 'no-store',
     referrerPolicy: 'no-referrer',
     credentials: 'omit',
     redirect: 'error',
@@ -607,22 +619,31 @@ if (/^[A-Za-z0-9_-]{43}$/.test(token) && /^\d{13}\.[a-f0-9]{64}$/.test(proof)) {
   })
     .then(r => (r.ok ? r.json() : null))
     .then(data => {
-      if (data?.rsvpPage && typeof data.rsvpPage === 'object') {
+      if (!data) return;
+      if (typeof data.title === 'string' && data.title.trim()) titleParam = data.title.trim();
+      if (typeof data.meta === 'string' && data.meta.trim()) metaParam = data.meta.trim();
+      if (data.rsvp === 'Yes' || data.rsvp === 'No' || data.rsvp === 'Pending') {
+        savedRsvp = data.rsvp;
+        currentMode = savedRsvp === 'No' ? 'declined' : savedRsvp === 'Yes' ? 'locked' : 'acceptance';
+      }
+      if (typeof data.responseAt === 'string') savedResponseAt = data.responseAt;
+      const latestAttending = Array.isArray(data.attendingNames) ? data.attendingNames.map(String) : savedAttending;
+      if (data.rsvpPage && typeof data.rsvpPage === 'object') {
         const next = buildSectionConfigs(data.rsvpPage);
         acceptanceCfg = next.acceptance;
         lockedCfg = next.locked;
         declinedCfg = next.declined;
-        if (currentMode === 'acceptance') {
-          applyAcceptanceCopy();
-          applyVisualTheme(acceptanceCfg);
-        } else {
-          showConfirmedState({
-            rsvp: currentMode === 'locked' ? 'Yes' : 'No',
-            attending: savedAttending,
-            responseAt: savedResponseAt,
-            fresh: false
-          });
-        }
+      }
+      if (currentMode === 'acceptance') {
+        applyAcceptanceCopy();
+        applyVisualTheme(acceptanceCfg);
+      } else {
+        showConfirmedState({
+          rsvp: currentMode === 'locked' ? 'Yes' : 'No',
+          attending: latestAttending,
+          responseAt: savedResponseAt,
+          fresh: false
+        });
       }
     })
     .catch(() => {});
@@ -682,6 +703,31 @@ if (/^[A-Za-z0-9_-]{43}$/.test(token) && /^\d{13}\.[a-f0-9]{64}$/.test(proof)) {
     });
     applyBlockOverrides(acceptanceCfg);
   }
+} else {
+  // Opened directly (no guest token) — still fetch the latest public UI design live from Supabase
+  // so every UI Save Changes immediately updates the landing page too!
+  fetch(`${API_ROOT}latest-design?_t=${Date.now()}`, {
+    method: 'GET',
+    cache: 'no-store',
+    referrerPolicy: 'no-referrer',
+    credentials: 'omit',
+    redirect: 'error',
+    signal: timeoutSignal(12000)
+  })
+    .then(r => (r.ok ? r.json() : null))
+    .then(data => {
+      if (!data) return;
+      if (typeof data.title === 'string' && data.title.trim()) titleParam = data.title.trim();
+      if (typeof data.meta === 'string' && data.meta.trim()) metaParam = data.meta.trim();
+      if (data.rsvpPage && typeof data.rsvpPage === 'object') {
+        const next = buildSectionConfigs(data.rsvpPage);
+        acceptanceCfg = next.acceptance;
+        lockedCfg = next.locked;
+        declinedCfg = next.declined;
+      }
+      applyVisualTheme(acceptanceCfg);
+    })
+    .catch(() => {});
 }
 
 let clickedChoice = 'Yes';
