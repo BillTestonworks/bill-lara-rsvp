@@ -64,7 +64,11 @@ function buildSectionConfigs(rsvpPageObj) {
       paddingY: Number.isFinite(Number(rawAcc.paddingY)) ? Math.min(72, Math.max(20, Number(rawAcc.paddingY))) : 42,
       buttonRadius: Number.isFinite(Number(rawAcc.buttonRadius)) ? Math.min(30, Math.max(0, Number(rawAcc.buttonRadius))) : 10,
       kicker: pickStr(rawAcc.kicker, baseTheme.kicker),
+      titleText: typeof rawAcc.titleText === 'string' ? rawAcc.titleText.trim() : '',
+      metaText: typeof rawAcc.metaText === 'string' ? rawAcc.metaText.trim() : '',
       introText: pickStr(rawAcc.introText, ''),
+      partyLabel: typeof rawAcc.partyLabel === 'string' ? rawAcc.partyLabel.trim() : '',
+      partyHelp: typeof rawAcc.partyHelp === 'string' ? rawAcc.partyHelp.trim() : '',
       acceptLabel: pickStr(rawAcc.acceptLabel, 'Accept'),
       rejectLabel: pickStr(rawAcc.rejectLabel, 'Reject'),
       noteText: pickStr(rawAcc.noteText, 'Accepting updates our wedding guest list and downloads your formal invitation with the venue map QR code.'),
@@ -90,8 +94,16 @@ function buildSectionConfigs(rsvpPageObj) {
       paddingY: Number.isFinite(Number(rawLock.paddingY)) ? Math.min(72, Math.max(20, Number(rawLock.paddingY))) : 42,
       buttonRadius: Number.isFinite(Number(rawLock.buttonRadius)) ? Math.min(30, Math.max(0, Number(rawLock.buttonRadius))) : 10,
       kicker: pickStr(rawLock.kicker, baseTheme.kicker),
+      titleText: typeof rawLock.titleText === 'string' ? rawLock.titleText.trim() : '',
+      metaText: typeof rawLock.metaText === 'string' ? rawLock.metaText.trim() : '',
       ribbonText: pickStr(rawLock.ribbonText, 'RSVP Already Confirmed'),
       headingText: pickStr(rawLock.headingText, 'Your RSVP Has Already Been Confirmed'),
+      statusLabel: pickStr(rawLock.statusLabel, 'Accepted'),
+      acceptedDetailText: pickStr(rawLock.acceptedDetailText, 'Joyfully Accepts'),
+      ledgerStatusLabel: pickStr(rawLock.ledgerStatusLabel, 'Response Status'),
+      ledgerGuestsLabel: pickStr(rawLock.ledgerGuestsLabel, 'Confirmed Guest(s)'),
+      ledgerDeclinedLabel: pickStr(rawLock.ledgerDeclinedLabel, 'Not Attending'),
+      ledgerTimeLabel: pickStr(rawLock.ledgerTimeLabel, 'Recorded On'),
       downloadLabel: pickStr(rawLock.downloadLabel, 'Download Formal Invitation & Venue QR (PDF)'),
       footnoteText: pickStr(rawLock.footnoteText, 'Your response has already been confirmed and locked. Should you need any adjustment, kindly reach out to Bill & Lara directly.'),
       showPalette: rawLock.showPalette === true,
@@ -114,12 +126,18 @@ function buildSectionConfigs(rsvpPageObj) {
       paddingY: Number.isFinite(Number(rawDec.paddingY)) ? Math.min(72, Math.max(20, Number(rawDec.paddingY))) : 42,
       buttonRadius: Number.isFinite(Number(rawDec.buttonRadius)) ? Math.min(30, Math.max(0, Number(rawDec.buttonRadius))) : 10,
       kicker: pickStr(rawDec.kicker, pickStr(rawLock.kicker, baseTheme.kicker)),
+      titleText: typeof rawDec.titleText === 'string' ? rawDec.titleText.trim() : '',
+      metaText: typeof rawDec.metaText === 'string' ? rawDec.metaText.trim() : '',
       ribbonText: pickStr(rawDec.ribbonText, 'RSVP Recorded'),
       headingText: pickStr(rawDec.headingText, 'Thank You for Letting Us Know'),
       statusLabel: pickStr(rawDec.statusLabel, 'Regretfully Declined'),
       messageText: typeof rawDec.messageText === 'string' && rawDec.messageText.trim()
         ? rawDec.messageText.trim()
         : 'We will miss celebrating with you, and we are so grateful you took a moment to send your warm wishes.',
+      ledgerStatusLabel: pickStr(rawDec.ledgerStatusLabel, 'Status'),
+      ledgerGuestsLabel: pickStr(rawDec.ledgerGuestsLabel, 'Invited Party'),
+      declinedPartySuffix: typeof rawDec.declinedPartySuffix === 'string' ? rawDec.declinedPartySuffix.trim() : 'Unable to attend',
+      ledgerTimeLabel: pickStr(rawDec.ledgerTimeLabel, 'Recorded On'),
       footnoteText: pickStr(rawDec.footnoteText, 'Your response has been recorded and locked. Should your plans change, kindly reach out to Bill & Lara directly.'),
       showPalette: rawDec.showPalette === true,
       hashtag: typeof rawDec.hashtag === 'string' ? rawDec.hashtag.trim() : '',
@@ -225,11 +243,20 @@ function applyBlockOverrides(cfg) {
     kicker: document.querySelector('#kicker'),
     title: document.querySelector('#heading'),
     meta: document.querySelector('#meta'),
-    intro: document.querySelector('#message'),
+    intro: currentMode === 'declined' ? document.querySelector('#confirmed-message') : document.querySelector('#message'),
+    partyLabel: document.querySelector('#party-label'),
+    partyHelp: document.querySelector('#party-help'),
+    acceptBtn: document.querySelector('#btn-accept'),
+    rejectBtn: document.querySelector('#btn-reject'),
     note: document.querySelector('#note'),
     ribbon: document.querySelector('#confirmed-ribbon'),
     heading: document.querySelector('#confirmed-title'),
     status: document.querySelector('#confirmed-status-pill'),
+    ledgerStatus: document.querySelector('#ledger-status-label'),
+    ledgerGuests: document.querySelector('#ledger-guests-label'),
+    ledgerDeclined: document.querySelector('#ledger-declined-label'),
+    ledgerTime: document.querySelector('#ledger-time-label'),
+    downloadBtn: document.querySelector('#confirmed-download-btn'),
     footnote: document.querySelector('#confirmed-footnote'),
     hashtag: hashtagEl
   };
@@ -342,6 +369,20 @@ function applyVisualTheme(cfg) {
   document.querySelector('#crest-slot').innerHTML = renderCrestSvg(cfg.crest, cfg.paper, cfg.ink, cfg.accent);
   document.querySelector('#divider-slot').innerHTML = renderDividerSvg(cfg.divider, cfg.accent);
   document.querySelector('#kicker').textContent = cfg.kicker;
+  const headingNode = document.querySelector('#heading');
+  if (headingNode) {
+    const resolvedTitle = cfg.titleText || titleParam;
+    headingNode.textContent = resolvedTitle;
+    document.title = `${resolvedTitle} — Wedding RSVP`;
+  }
+  const metaNode = document.querySelector('#meta');
+  if (metaNode) {
+    const resolvedMeta = cfg.metaText || metaParam;
+    if (resolvedMeta) {
+      metaNode.textContent = resolvedMeta;
+      metaNode.hidden = false;
+    }
+  }
   if (paletteStrip) paletteStrip.hidden = !cfg.showPalette;
   if (hashtagEl) {
     hashtagEl.textContent = cfg.hashtag;
@@ -371,6 +412,12 @@ const confirmedRibbon = document.querySelector('#confirmed-ribbon');
 const confirmedTitle = document.querySelector('#confirmed-title');
 const confirmedStatusPill = document.querySelector('#confirmed-status-pill');
 const confirmedMessage = document.querySelector('#confirmed-message');
+const confirmedStatusRow = document.querySelector('#confirmed-status-row');
+const confirmedGuestsRow = document.querySelector('#confirmed-guests-row');
+const ledgerStatusLabelEl = document.querySelector('#ledger-status-label');
+const ledgerGuestsLabelEl = document.querySelector('#ledger-guests-label');
+const ledgerDeclinedLabelEl = document.querySelector('#ledger-declined-label');
+const ledgerTimeLabelEl = document.querySelector('#ledger-time-label');
 const confirmedStatusText = document.querySelector('#confirmed-status-text');
 const confirmedGuestsList = document.querySelector('#confirmed-guests-list');
 const confirmedDeclinedRow = document.querySelector('#confirmed-declined-row');
@@ -419,27 +466,34 @@ function showConfirmedState({ rsvp, attending, responseAt, fresh = false, blobUr
   confirmedView.hidden = false;
 
   const declinedStatus = declinedCfg.statusLabel || 'Regretfully Declined';
-  confirmedRibbon.textContent = fresh ? (accepted ? 'RSVP Confirmed' : declinedCfg.ribbonText) : activeCfg.ribbonText;
-  confirmedTitle.textContent = fresh
-    ? (accepted ? 'We Look Forward to Celebrating With You' : declinedCfg.headingText)
-    : activeCfg.headingText;
+  const acceptedStatus = lockedCfg.statusLabel || 'Accepted';
+  const acceptedDetail = lockedCfg.acceptedDetailText || 'Joyfully Accepts';
+  confirmedRibbon.textContent = activeCfg.ribbonText;
+  confirmedTitle.textContent = activeCfg.headingText;
 
   confirmedStatusPill.className = `confirmed-status-pill ${accepted ? 'accepted' : 'declined'}`;
   confirmedStatusPill.textContent = accepted
-    ? `✓ Accepted · ${confirmedNames.length} of ${Math.max(1, guestNames.length)} Attending`
+    ? `✓ ${acceptedStatus} · ${confirmedNames.length} of ${Math.max(1, guestNames.length)} Attending`
     : `✕ ${declinedStatus}`;
 
   if (confirmedMessage) {
     if (!accepted && declinedCfg.messageText) {
       confirmedMessage.textContent = declinedCfg.messageText;
-      confirmedMessage.hidden = false;
+      confirmedMessage.hidden = Boolean(declinedCfg.textBlocks?.intro?.hidden);
     } else {
       confirmedMessage.hidden = true;
     }
   }
 
+  if (ledgerStatusLabelEl) ledgerStatusLabelEl.textContent = activeCfg.ledgerStatusLabel || (accepted ? 'Response Status' : 'Status');
+  if (ledgerGuestsLabelEl) ledgerGuestsLabelEl.textContent = activeCfg.ledgerGuestsLabel || (accepted ? 'Confirmed Guest(s)' : 'Invited Party');
+  if (ledgerDeclinedLabelEl) ledgerDeclinedLabelEl.textContent = lockedCfg.ledgerDeclinedLabel || 'Not Attending';
+  if (ledgerTimeLabelEl) ledgerTimeLabelEl.textContent = activeCfg.ledgerTimeLabel || 'Recorded On';
+  if (confirmedStatusRow) confirmedStatusRow.hidden = Boolean(activeCfg.textBlocks?.ledgerStatus?.hidden);
+  if (confirmedGuestsRow) confirmedGuestsRow.hidden = Boolean(activeCfg.textBlocks?.ledgerGuests?.hidden);
+
   confirmedStatusText.textContent = accepted
-    ? `Joyfully Accepts (${confirmedNames.length} guest${confirmedNames.length === 1 ? '' : 's'} attending)`
+    ? `${acceptedDetail} (${confirmedNames.length} guest${confirmedNames.length === 1 ? '' : 's'} attending)`
     : declinedStatus;
 
   confirmedGuestsList.innerHTML = '';
@@ -451,13 +505,16 @@ function showConfirmedState({ rsvp, attending, responseAt, fresh = false, blobUr
       confirmedGuestsList.append(chip);
     });
   } else {
+    const suffix = declinedCfg.declinedPartySuffix;
     const chip = document.createElement('span');
     chip.className = 'confirmed-guest-chip muted';
-    chip.textContent = guestNames.length > 0 ? `${guestNames.join(' & ')} — Unable to attend` : 'Unable to attend';
+    chip.textContent = guestNames.length > 0
+      ? `${guestNames.join(' & ')}${suffix ? ` — ${suffix}` : ''}`
+      : (suffix || 'Unable to attend');
     confirmedGuestsList.append(chip);
   }
 
-  if (accepted && notAttending.length > 0) {
+  if (accepted && notAttending.length > 0 && !lockedCfg.textBlocks?.ledgerDeclined?.hidden) {
     confirmedDeclinedRow.hidden = false;
     confirmedDeclinedList.innerHTML = '';
     notAttending.forEach(name => {
@@ -471,7 +528,7 @@ function showConfirmedState({ rsvp, attending, responseAt, fresh = false, blobUr
   }
 
   const formattedTime = formatRecordedAt(responseAt);
-  if (formattedTime) {
+  if (formattedTime && !activeCfg.textBlocks?.ledgerTime?.hidden) {
     confirmedTimeRow.hidden = false;
     confirmedTimeText.textContent = formattedTime;
   } else {
@@ -479,13 +536,10 @@ function showConfirmedState({ rsvp, attending, responseAt, fresh = false, blobUr
   }
 
   if (blobUrl) cachedPdfUrl = blobUrl;
-  confirmedDownloadBtn.hidden = !accepted;
+  confirmedDownloadBtn.hidden = !accepted || Boolean(lockedCfg.textBlocks?.downloadBtn?.hidden);
   confirmedDownloadBtn.textContent = lockedCfg.downloadLabel;
-  confirmedFootnote.textContent = fresh
-    ? (accepted
-      ? 'Your attendance is now recorded in our wedding ledger. Keep your formal invitation for venue directions.'
-      : declinedCfg.footnoteText)
-    : activeCfg.footnoteText;
+  confirmedFootnote.textContent = activeCfg.footnoteText;
+  applyBlockOverrides(activeCfg);
 }
 
 confirmedDownloadBtn.addEventListener('click', async () => {
@@ -548,10 +602,47 @@ if (/^[A-Za-z0-9_-]{43}$/.test(token) && /^\d{13}\.[a-f0-9]{64}$/.test(proof)) {
         acceptanceCfg = next.acceptance;
         lockedCfg = next.locked;
         declinedCfg = next.declined;
-        applyVisualTheme(currentMode === 'declined' ? declinedCfg : currentMode === 'locked' ? lockedCfg : acceptanceCfg);
+        if (currentMode === 'acceptance') {
+          applyAcceptanceCopy();
+          applyVisualTheme(acceptanceCfg);
+        } else {
+          showConfirmedState({
+            rsvp: currentMode === 'locked' ? 'Yes' : 'No',
+            attending: savedAttending,
+            responseAt: savedResponseAt,
+            fresh: false
+          });
+        }
       }
     })
     .catch(() => {});
+
+  function applyAcceptanceCopy() {
+    btnAccept.textContent = acceptanceCfg.acceptLabel;
+    btnReject.textContent = acceptanceCfg.rejectLabel;
+    note.textContent = acceptanceCfg.noteText;
+    const isMulti = guestNames.length > 1;
+    const customPartyLbl = acceptanceCfg.partyLabel;
+    partyLabel.textContent = customPartyLbl
+      ? (isMulti ? `${customPartyLbl} (${guestNames.length} invited)` : customPartyLbl)
+      : (isMulti ? `Select who will attend (${guestNames.length} invited)` : 'Invited Guest');
+    partyHelp.textContent = acceptanceCfg.partyHelp || (isMulti
+      ? 'Check 1 or both names above before tapping Accept. Tap Reject if neither guest can attend.'
+      : 'Tap Accept to confirm your attendance and unlock your formal invitation with venue directions.');
+    if (choiceHint === 'Yes') {
+      message.textContent = acceptanceCfg.introText || (isMulti
+        ? 'Confirm which guest(s) will attend below, then tap Accept.'
+        : 'Tap Accept below to confirm and download your formal invitation.');
+      btnAccept.classList.add('suggested');
+    } else if (choiceHint === 'No') {
+      message.textContent = acceptanceCfg.introText || 'Tap Reject below to confirm that you cannot attend.';
+      btnReject.classList.add('suggested');
+    } else {
+      message.textContent = acceptanceCfg.introText || (isMulti
+        ? 'Select who will attend from your party, then tap Accept or Reject.'
+        : 'Please confirm your attendance below.');
+    }
+  }
 
   if (savedRsvp === 'Yes' || savedRsvp === 'No') {
     showConfirmedState({
@@ -562,14 +653,7 @@ if (/^[A-Za-z0-9_-]{43}$/.test(token) && /^\d{13}\.[a-f0-9]{64}$/.test(proof)) {
     });
   } else {
     form.hidden = note.hidden = false;
-    btnAccept.textContent = acceptanceCfg.acceptLabel;
-    btnReject.textContent = acceptanceCfg.rejectLabel;
-    note.textContent = acceptanceCfg.noteText;
-    const isMulti = guestNames.length > 1;
-    partyLabel.textContent = isMulti ? `Select who will attend (${guestNames.length} invited)` : 'Invited Guest';
-    partyHelp.textContent = isMulti
-      ? 'Check 1 or both names above before tapping Accept. Tap Reject if neither guest can attend.'
-      : 'Tap Accept to confirm your attendance and unlock your formal invitation with venue directions.';
+    applyAcceptanceCopy();
 
     guestNames.forEach((name, idx) => {
       const label = document.createElement('label');
@@ -586,20 +670,7 @@ if (/^[A-Za-z0-9_-]{43}$/.test(token) && /^\d{13}\.[a-f0-9]{64}$/.test(proof)) {
       label.append(input, span);
       guestList.append(label);
     });
-
-    if (choiceHint === 'Yes') {
-      message.textContent = acceptanceCfg.introText || (isMulti
-        ? 'Confirm which guest(s) will attend below, then tap Accept.'
-        : 'Tap Accept below to confirm and download your formal invitation.');
-      btnAccept.classList.add('suggested');
-    } else if (choiceHint === 'No') {
-      message.textContent = 'Tap Reject below to confirm that you cannot attend.';
-      btnReject.classList.add('suggested');
-    } else {
-      message.textContent = acceptanceCfg.introText || (isMulti
-        ? 'Select who will attend from your party, then tap Accept or Reject.'
-        : 'Please confirm your attendance below.');
-    }
+    applyBlockOverrides(acceptanceCfg);
   }
 }
 
